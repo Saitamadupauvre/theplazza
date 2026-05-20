@@ -1,5 +1,6 @@
 add_subdirectory(core)
 add_subdirectory(parser)
+add_subdirectory(cli)
 
 add_executable(${BINARY_NAME} main.cpp)
 
@@ -10,4 +11,5 @@ set_target_properties(${BINARY_NAME} PROPERTIES
 target_link_libraries(${BINARY_NAME} PRIVATE
     plazza_lib
     parser_lib
+    cli_lib
 )
