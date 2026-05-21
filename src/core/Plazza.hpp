@@ -1,6 +1,10 @@
 #pragma once
 
 #include "config/ProgramConfig.hpp"
+#include "cli/ReceptionCLI.hpp"
+#include "models/Command.hpp"
+#include <functional>
+#include <unordered_map>
 
 namespace plazza
 {
@@ -12,6 +16,7 @@ public:
     ~Plazza() = default;
 
     void run();
+    void processUserCommande(const ParsedCommand &cmd);
     int getExitCode() const noexcept { return _exit_code; }
 
 private:
@@ -21,7 +26,10 @@ private:
 private:
     int _exit_code = SUCCESS_STATUS;
 
+    bool _isRunning = false;
+
     ProgramConfig _config;
+    ReceptionCLI _cli;
 };
 
 } // namespace plazza

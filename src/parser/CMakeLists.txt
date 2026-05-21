@@ -1,8 +1,7 @@
 add_library(parser_lib
     config_parser/ConfigParser.cpp
-    config_parser/ConfigParser.hpp
     number_parser/NumberParser.cpp
-    number_parser/NumberParser.hpp
+    command_parser/CommandParser.cpp
 )
 
 target_include_directories(parser_lib PUBLIC
