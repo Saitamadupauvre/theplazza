@@ -4,7 +4,7 @@
 #include <condition_variable>
 #include <mutex>
 
-#include "safe_queue/ISafeQueue.hpp"
+#include "encapsulation/safe_queue/ISafeQueue.hpp"
 
 template<typename T>
 class SafeQueue : public virtual ISafeQueue<T>

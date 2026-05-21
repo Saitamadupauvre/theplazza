@@ -19,7 +19,12 @@ void ReceptionCLI::start()
     
     printPrompt();
     
-    _inputThread = std::thread(&ReceptionCLI::runInputListener, this);
+    auto entry = [](void *arg) -> void * {
+        static_cast<ReceptionCLI *>(arg)->runInputListener();
+        return nullptr;
+    };
+
+    _inputThread.start(entry, this);
 }
 
 void ReceptionCLI::stop()
@@ -29,8 +34,8 @@ void ReceptionCLI::stop()
 
     _wakeableCin.wake();
 
-    if (_inputThread.joinable()) {
-        _inputThread.join();
+    if (_inputThread.getStatus() == Status::Running) {
+        _inputThread.wait();
     }
 }
 

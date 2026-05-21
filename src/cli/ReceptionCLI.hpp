@@ -1,14 +1,11 @@
 #pragma once
 
 #include <string>
-#include <queue>
-#include <mutex>
-#include <condition_variable>
-#include <thread>
-#include <atomic>
 #include <optional>
+#include <atomic>
 
-#include "encapsulation/SafeQueue.hpp"
+#include "encapsulation/safe_queue/SafeQueue.hpp"
+#include "encapsulation/thread/Thread.hpp"
 #include "WakeableCin.hpp"
 
 namespace plazza
@@ -34,7 +31,7 @@ public:
 private:
     void runInputListener();
 
-    std::thread _inputThread;
+    Thread _inputThread;
     std::atomic<bool> _isRunning;
     std::atomic<bool> _canDisplayPrompt;
 
