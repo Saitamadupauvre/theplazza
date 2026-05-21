@@ -7,17 +7,21 @@
 
 namespace plazza {
 
+enum class Ingredient {
+    Dough, Tomato, Gruyere, Ham, Mushrooms, Steak, Eggplant, GoatCheese, ChiefLove
+};
+
 class Ingredients 
 {
     public:
         Ingredients();
         ~Ingredients() = default;
 
-        void refill_stocks();
+        void refillStocks();
 
         bool consume_ingredients(const std::string ingredient_name, const size_t quantity);
     private:
-        std::unordered_map<std::string, size_t> _ingredients;
+        std::unordered_map<Ingredient, size_t> _ingredients;
 };
 
 };
