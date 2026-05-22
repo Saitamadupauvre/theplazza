@@ -2,9 +2,11 @@
 
 #include <queue>
 #include <condition_variable>
-#include <mutex>
 
 #include "encapsulation/safe_queue/ISafeQueue.hpp"
+
+#include "encapsulation/mutex/Mutex.hpp"
+#include "encapsulation/mutex/scoped_lock/ScopedLock.hpp"
 
 template<typename T>
 class SafeQueue : public virtual ISafeQueue<T>
@@ -14,13 +16,13 @@ class SafeQueue : public virtual ISafeQueue<T>
         ~SafeQueue() = default;
 
         void push(const T &value) override {
-            std::unique_lock<std::mutex> lock(_mutex);
+            ScopedLock scoped_lock(&_mutex);
             _queue.push(value);
             _condition_variable.notify_one();
         }
 
         bool tryPop(T &value) override {
-            std::unique_lock<std::mutex> lock(_mutex);
+            ScopedLock scoped_lock(&_mutex);
             
             if (_queue.empty())
                 return false;
@@ -31,7 +33,7 @@ class SafeQueue : public virtual ISafeQueue<T>
         }
 
         T pop() override {
-            std::unique_lock<std::mutex> lock(_mutex);
+            ScopedLock scoped_lock(&_mutex);
             
             while (_queue.empty()) {
                 _condition_variable.wait(lock);
@@ -43,17 +45,17 @@ class SafeQueue : public virtual ISafeQueue<T>
         }
 
         bool empty() {
-            std::unique_lock<std::mutex> lock(_mutex);
+            ScopedLock scoped_lock(&_mutex);
             return _queue.empty();
         }
 
         size_t size() {
-            std::unique_lock<std::mutex> lock(_mutex);
+            ScopedLock scoped_lock(&_mutex);
             return _queue.size();
         }
 
     private:
         std::queue<T> _queue;
-        std::mutex _mutex;
+        Mutex _mutex
         std::condition_variable _condition_variable;
 };
