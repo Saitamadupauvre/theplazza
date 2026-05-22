@@ -1,4 +1,4 @@
-#include "Ingredients.hpp"
+#include "PizzaIngredients.hpp"
 #include "cooking/CookingPizza.hpp"
 
 namespace plazza {
@@ -31,15 +31,15 @@ static std::unordered_map<Ingredient, size_t> fillStock() {
     };
 }
 
-Ingredients::Ingredients() {
+PizzaIngredients::PizzaIngredients() {
     _ingredients = fillStock();
 }
 
-void Ingredients::refillStocks() {
+void PizzaIngredients::refillStocks() {
     _ingredients = fillStock(); 
 }
 
-bool Ingredients::consume_ingredients(const std::string ingredient_name, const size_t quantity) {
+bool PizzaIngredients::consume_ingredients(const std::string ingredient_name, const size_t quantity) {
     Ingredient type = stringToIngredient(ingredient_name);
     
     auto it = _ingredients.find(type);
@@ -48,6 +48,7 @@ bool Ingredients::consume_ingredients(const std::string ingredient_name, const s
     }
 
     if (it->second < quantity) {
+        std::cout << "Not enough " << ingredient_name << " quantity" << std::endl;
         return false;
     }
     it->second -= quantity;

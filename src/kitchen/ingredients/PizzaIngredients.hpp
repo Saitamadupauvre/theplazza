@@ -11,11 +11,11 @@ enum class Ingredient {
     Dough, Tomato, Gruyere, Ham, Mushrooms, Steak, Eggplant, GoatCheese, ChiefLove
 };
 
-class Ingredients 
+class PizzaIngredients 
 {
     public:
-        Ingredients();
-        ~Ingredients() = default;
+        PizzaIngredients();
+        ~PizzaIngredients() = default;
 
         void refillStocks();
 
