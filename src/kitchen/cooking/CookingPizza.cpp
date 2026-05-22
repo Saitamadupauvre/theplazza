@@ -13,8 +13,9 @@ bool CookingPizza::cookPizza(std::string pizza_name, PizzaIngredients &kitchen_s
     for (auto &ingredient : recipe.ingredients) {
         if (!kitchen_stock.haveIngredient(ingredient))
             return false;
-        kitchen_stock.consumeIngredients(ingredient);
     }
+    for (auto &ingredient : recipe.ingredients)
+        kitchen_stock.consumeIngredients(ingredient);
 
     return true; 
 }
