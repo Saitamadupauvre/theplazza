@@ -1,14 +1,23 @@
 #pragma once
 
 #include "encapsulation/mutex/Mutex.hpp"
+#include "encapsulation/mutex/scoped_lock/IScopedLock.hpp"
 
-class ScopedLock
+class ScopedLock : public virtual IScopedLock
 {   
     public:
         explicit ScopedLock(Mutex &mutex) : _mutex(mutex) {
             mutex.lock();
         }
         ~ScopedLock() {
+            _mutex.unlock();
+        }
+
+        void lockMutex() override {
+            _mutex.lock();
+        }
+
+        void unlockMutex() override {
             _mutex.unlock();
         }
 
