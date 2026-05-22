@@ -39,20 +39,21 @@ void PizzaIngredients::refillStocks() {
     _ingredients = fillStock(); 
 }
 
-bool PizzaIngredients::consume_ingredients(const std::string ingredient_name, const size_t quantity) {
-    Ingredient type = stringToIngredient(ingredient_name);
-    
-    auto it = _ingredients.find(type);
+bool PizzaIngredients::haveIngredient(const Ingredient &ingredient_name) {
+    auto it = _ingredients.find(ingredient_name);
     if (it == _ingredients.end()) {
         throw KitchenException("Ingredient not found in stock map.");
     }
 
-    if (it->second < quantity) {
-        std::cout << "Not enough " << ingredient_name << " quantity" << std::endl;
+    if (it->second < 1) {
+        std::cout << "Not enough ingredient for this recipe" << std::endl;
         return false;
     }
-    it->second -= quantity;
     return true;
+}
+
+void PizzaIngredients::consumeIngredients(const Ingredient &ingredient_name) {
+    _ingredients.at(ingredient_name)--;
 }
 
 }

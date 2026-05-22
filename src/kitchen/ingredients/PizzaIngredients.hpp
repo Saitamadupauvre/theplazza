@@ -19,7 +19,8 @@ class PizzaIngredients
 
         void refillStocks();
 
-        bool consume_ingredients(const std::string ingredient_name, const size_t quantity);
+        void consumeIngredients(const Ingredient &ingredient_name);
+        bool haveIngredient(const Ingredient &ingredient_name);
     private:
         std::unordered_map<Ingredient, size_t> _ingredients;
 };
