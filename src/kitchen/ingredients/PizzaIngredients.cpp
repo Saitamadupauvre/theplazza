@@ -3,20 +3,6 @@
 
 namespace plazza {
 
-static Ingredient stringToIngredient(const std::string& name) {
-    if (name == "dough") return Ingredient::Dough;
-    if (name == "tomato") return Ingredient::Tomato;
-    if (name == "gruyere") return Ingredient::Gruyere;
-    if (name == "ham") return Ingredient::Ham;
-    if (name == "mushrooms") return Ingredient::Mushrooms;
-    if (name == "steak") return Ingredient::Steak;
-    if (name == "eggplant") return Ingredient::Eggplant;
-    if (name == "goat_cheese") return Ingredient::GoatCheese;
-    if (name == "chief_love") return Ingredient::ChiefLove;
-    
-    throw KitchenException("Unknown ingredient name: " + name);
-}
-
 static std::unordered_map<Ingredient, size_t> fillStock() {
     return {
         {Ingredient::Dough, 5},
