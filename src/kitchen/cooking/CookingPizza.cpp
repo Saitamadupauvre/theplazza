@@ -2,7 +2,7 @@
 
 namespace plazza {
 
-bool CookingPizza::cookPizza(std::string pizza_name, PizzaIngredients &kitchen_stock)
+bool CookingPizza::cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock)
 {
     auto pizza_type = Pizzas.find(pizza_name);
 
