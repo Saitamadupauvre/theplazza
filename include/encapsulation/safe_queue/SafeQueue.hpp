@@ -21,17 +21,6 @@ class SafeQueue : public virtual ISafeQueue<T>
             _condition_variable.notify_one();
         }
 
-        bool tryPop(T &value) override {
-            ScopedLock scoped_lock(&_mutex);
-            
-            if (_queue.empty())
-                return false;
-            
-            value = _queue.front();
-            _queue.pop();
-            return true;
-        }
-
         T pop() override {
             ScopedLock scoped_lock(&_mutex);
             
