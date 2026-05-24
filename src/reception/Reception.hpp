@@ -21,8 +21,8 @@ class Reception
         void ReceptionSetupConfig(const plazza::ProgramConfig &progCfg);
         void ReceptionStatusCheck(void);
 
-        void spawnKitchenProc(const plazza::ProgramConfig &progCfg);
-        void killKitchenProc(void);
+        void SpawnKitchenProc(const plazza::ProgramConfig &progCfg);
+        void KillKitchenProc(void);
 
     private:
         ProcessManager _processManager;

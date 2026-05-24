@@ -34,7 +34,7 @@ void Reception::ReceptionStatusCheck(void)
     }
 }
 
-void Reception::spawnKitchenProc(const plazza::ProgramConfig &progCfg)
+void Reception::SpawnKitchenProc(const plazza::ProgramConfig &progCfg)
 {
     auto KitchenTask = [this, progCfg]() {
         //Kitchen stuff with threads etc.
@@ -64,7 +64,7 @@ void Reception::spawnKitchenProc(const plazza::ProgramConfig &progCfg)
     }
 }
 
-void Reception::killKitchenProc(void)
+void Reception::KillKitchenProc(void)
 {
     _processManager.cleanChildren();
 }
@@ -86,7 +86,7 @@ void Reception::AllocateNewOrder(const plazza::Pizza &pizza)
     }
 
     if (targetKitchen == nullptr) {
-        spawnKitchenProc(_progCfg);
+        SpawnKitchenProc(_progCfg);
         targetKitchen = &_kitchenList.back();
     }
 

@@ -13,7 +13,7 @@ public:
     using OnExitFunction = std::function<void(int)>;
 
     ProcessManager() = default;
-    ~ProcessManager();
+    ~ProcessManager() { cleanChildren();};
 
     template<typename F>
     pid_t forkChild(F&& fn, OnExitFunction onExit = nullptr)
@@ -33,7 +33,21 @@ public:
         }
     }
 
-    void cleanChildren();
+    void cleanChildren() {
+            for (auto it = _children.begin(); it != _children.end();) {
+        int status;
+        pid_t ret = waitpid(it->pid, &status, WNOHANG);
+
+        if (ret > 0) {
+            if (it->onExit) {
+                it->onExit(status);
+            }
+            it = _children.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    };
 
     class ProcessManagerException : public std::exception
     {

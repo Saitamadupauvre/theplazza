@@ -36,7 +36,7 @@ void Plazza::run()
 
     while (_isRunning) {
         _cli.canDisplayPrompt();
-        _reception.killKitchenProc();
+        _reception.KillKitchenProc();
 
         auto command = _cli.popCommand();
         if (command) {
