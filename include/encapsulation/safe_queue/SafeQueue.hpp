@@ -33,6 +33,11 @@ class SafeQueue : public virtual ISafeQueue<T>
             return value;
         }
 
+        T front() override {
+            ScopedLock scoped_lock(&_mutex);
+            return _queue.front();
+        }
+
         bool empty() {
             ScopedLock scoped_lock(&_mutex);
             return _queue.empty();
