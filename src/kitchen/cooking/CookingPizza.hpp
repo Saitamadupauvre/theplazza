@@ -6,6 +6,10 @@
 
 #include "ingredients/PizzaIngredients.hpp"
 #include "exceptions/KitchenException.hpp"
+#include "encapsulation/mutex/scoped_lock/ScopedLock.hpp"
+
+#include "encapsulation/condition_variable/ConditionVariable.hpp"
+#include <chrono>
 
 #include "models/Pizza.hpp"
 
@@ -14,6 +18,11 @@ namespace plazza {
 struct PizzaRecipe {
     std::vector<Ingredient> ingredients;
     size_t cooking_time;
+};
+
+struct CookAttribute {
+    ConditionVariable timer;
+    Mutex mutex;
 };
 
 const inline std::unordered_map<PizzaType, PizzaRecipe> Pizzas {
@@ -25,7 +34,7 @@ const inline std::unordered_map<PizzaType, PizzaRecipe> Pizzas {
 
 class CookingPizza {
 public:
-    static bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock);
+    static bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock, CookAttribute &cook_attributes);
 };
 
-}
+};
