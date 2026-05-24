@@ -32,9 +32,11 @@ void Plazza::run()
     _isRunning = true;
     
     _cli.start();
+    _reception.ReceptionSetupConfig(_config);
 
     while (_isRunning) {
         _cli.canDisplayPrompt();
+        _reception.killKitchenProc();
 
         auto command = _cli.popCommand();
         if (command) {
@@ -58,10 +60,12 @@ void Plazza::processUserCommande(const ParsedCommand &cmd)
         { CommandType::Empty, []([[maybe_unused]] const ParsedCommand &) {} },
         { CommandType::StatusRequest, [this](const ParsedCommand &) {
                 _cli.printMessage("Status requested.");
+                _reception.ReceptionStatusCheck();
             }
         },
         { CommandType::NewOrder, [this](const ParsedCommand &p) {
                 for (const auto &pizza : p.pizzas) {
+                    _reception.AllocateNewOrder(pizza);
                     (void)pizza; // placeholder: integrate order handling here
                 }
                 _cli.printMessage("New order received: " + std::to_string(p.pizzas.size()) + " pizzas.");
