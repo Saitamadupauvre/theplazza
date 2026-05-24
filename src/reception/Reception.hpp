@@ -1,15 +1,15 @@
 
 #pragma once
 
-#include "../../include/config/ProgramConfig.hpp"
-#include "../../include/models/Order.hpp"
-#include "../include/encapsulation/fork/ProcessManager.hpp"
+#include "config/ProgramConfig.hpp"
+#include "encapsulation/fork/ProcessManager.hpp"
+#include "models/Pizza.hpp"
 
 #include <sys/types.h>
 #include <vector>
 
 
-
+namespace plazza {
 
 class Reception
 {
@@ -44,3 +44,6 @@ class Reception
 
         std::vector<Reception::KitchensProc> _kitchenList;
 };
+
+}
+

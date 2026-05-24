@@ -1,7 +1,6 @@
 
-#include "./Reception.hpp"
-#include "../include/config/ProgramConfig.hpp"
-#include "../../include/models/Command.hpp"
+#include "Reception.hpp"
+#include "config/ProgramConfig.hpp"
 
 #include <sys/types.h>
 #include <unistd.h>
@@ -10,19 +9,19 @@
 
 
 
-Reception::Reception()
+plazza::Reception::Reception()
 {
     _kitchenProcTracker = 0;
 }
 
-Reception::~Reception() {}
+plazza::Reception::~Reception() {}
 
-void Reception::ReceptionSetupConfig(const plazza::ProgramConfig &progCfg)
+void plazza::Reception::ReceptionSetupConfig(const plazza::ProgramConfig &progCfg)
 {
     _progCfg = progCfg;
 }
 
-void Reception::ReceptionStatusCheck(void)
+void plazza::Reception::ReceptionStatusCheck(void)
 {
     std::cout << "Reception Status Check:" << std::endl;
     std::cout << "Number of active kitchens: " << _kitchenProcTracker << std::endl;
@@ -34,7 +33,7 @@ void Reception::ReceptionStatusCheck(void)
     }
 }
 
-void Reception::SpawnKitchenProc(const plazza::ProgramConfig &progCfg)
+void plazza::Reception::SpawnKitchenProc(const plazza::ProgramConfig &progCfg)
 {
     auto KitchenTask = [this, progCfg]() {
         //Kitchen stuff with threads etc.
@@ -64,12 +63,12 @@ void Reception::SpawnKitchenProc(const plazza::ProgramConfig &progCfg)
     }
 }
 
-void Reception::KillKitchenProc(void)
+void plazza::Reception::KillKitchenProc(void)
 {
     _processManager.cleanChildren();
 }
 
-void Reception::AllocateNewOrder(const plazza::Pizza &pizza)
+void plazza::Reception::AllocateNewOrder(const plazza::Pizza &pizza)
 {
     std::cout << "Allocating new order: Pizza ID " << pizza.id
               << ", Type: " << static_cast<int>(pizza.type)
