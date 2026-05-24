@@ -1,11 +1,11 @@
-#include "cooking/CookingPizza.hpp"
+#include "cooks/Cook.hpp"
 
 namespace plazza {
 
 static bool consume_ingredients(const PizzaRecipe &recipe, PizzaIngredients &kitchen_stock,
-    CookAttribute &cook_attributes)
+    Mutex &mutex)
 {
-    ScopedLock scoped_lock(cook_attributes.mutex);
+    ScopedLock scoped_lock(mutex);
     for (auto &ingredient : recipe.ingredients) {
         if (!kitchen_stock.haveIngredient(ingredient))
             return false;
@@ -15,21 +15,19 @@ static bool consume_ingredients(const PizzaRecipe &recipe, PizzaIngredients &kit
     return true;
 }
 
-bool CookingPizza::cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock,
-    CookAttribute &cook_attributes)
-{
+bool Cook::cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock) {
     auto pizza_type = Pizzas.find(pizza_name);
 
     if (pizza_type == Pizzas.end())
         throw KitchenException("Pizza type not found in recipe book");
     
     auto &recipe = pizza_type->second;
-    if (!consume_ingredients(recipe, kitchen_stock, cook_attributes))
+    if (!consume_ingredients(recipe, kitchen_stock, _lock))
         return false;
 
-    std::unique_lock<std::mutex> lock(cook_attributes.mutex.getOriginMutex());
+    std::unique_lock<std::mutex> lock(_lock.getOriginMutex());
 
-    return cook_attributes.timer.isTimeElapsed(lock, std::chrono::seconds(recipe.cooking_time));
+    return _timer.isTimeElapsed(lock, std::chrono::seconds(recipe.cooking_time));
 }
 
 };

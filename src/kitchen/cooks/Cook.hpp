@@ -3,26 +3,23 @@
 #include <unordered_map>
 #include <string>
 #include <vector>
+#include <chrono>
 
+#include "encapsulation/thread/Thread.hpp"
+#include "encapsulation/mutex/Mutex.hpp"
 #include "ingredients/PizzaIngredients.hpp"
 #include "exceptions/KitchenException.hpp"
 #include "encapsulation/mutex/scoped_lock/ScopedLock.hpp"
 
 #include "encapsulation/condition_variable/ConditionVariable.hpp"
-#include <chrono>
 
 #include "models/Pizza.hpp"
 
-namespace plazza {
+namespace plazza  {
 
 struct PizzaRecipe {
     std::vector<Ingredient> ingredients;
     size_t cooking_time;
-};
-
-struct CookAttribute {
-    ConditionVariable timer;
-    Mutex mutex;
 };
 
 const inline std::unordered_map<PizzaType, PizzaRecipe> Pizzas {
@@ -32,9 +29,17 @@ const inline std::unordered_map<PizzaType, PizzaRecipe> Pizzas {
     { PizzaType::Fantasia,  { {Ingredient::Dough, Ingredient::Tomato, Ingredient::Eggplant, Ingredient::GoatCheese, Ingredient::ChiefLove}, 4 } },
 };
 
-class CookingPizza {
-public:
-    static bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock, CookAttribute &cook_attributes);
+class Cook : public Thread
+{
+    public:
+        Cook(size_t id) : _id(id) {}
+        ~Cook() = default;
+        bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock);
+
+    private:
+        size_t _id;
+        ConditionVariable _timer;
+        Mutex _lock;
 };
 
 };
