@@ -2,6 +2,7 @@ add_subdirectory(core)
 add_subdirectory(parser)
 add_subdirectory(cli)
 add_subdirectory(kitchen)
+add_subdirectory(reception)
 
 add_executable(${BINARY_NAME} main.cpp)
 
