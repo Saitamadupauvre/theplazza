@@ -4,6 +4,7 @@
 #include <unordered_map>
 
 #include "exceptions/KitchenException.hpp"
+#include "encapsulation/condition_variable/ConditionVariable.hpp"
 
 namespace plazza {
 
