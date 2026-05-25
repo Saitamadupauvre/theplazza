@@ -20,9 +20,8 @@ class Mutex : public virtual IMutex
             _mutex.unlock();
         }
         
-        void trylock() override {
-            if (!_mutex.try_lock())
-                std::cout << "try lock failed\n";
+        bool trylock() override {
+            return _mutex.try_lock();
         }
 
         std::mutex &getOriginMutex() override {

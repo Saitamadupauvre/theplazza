@@ -33,7 +33,7 @@ bool PizzaIngredients::haveIngredient(const Ingredient &ingredient_name) {
     }
 
     if (it->second < 1) {
-        std::cout << "Not enough ingredient for this recipe" << std::endl;
+        throw KitchenException("Not enough ingredient for this recipe");
         return false;
     }
     return true;
