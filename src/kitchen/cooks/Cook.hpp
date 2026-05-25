@@ -18,11 +18,17 @@
 
 namespace plazza  {
 
+/**
+ * @brief Struct to regroup elements composing a pizza with the cooking time
+ */
 struct PizzaRecipe {
     std::vector<Ingredient> ingredients;
     size_t cooking_time;
 };
 
+/**
+ * @brief Map of available pizzas
+ */
 const inline std::unordered_map<PizzaType, PizzaRecipe> Pizzas {
     { PizzaType::Margarita, { {Ingredient::Dough, Ingredient::Tomato, Ingredient::Gruyere}, 1 } },
     { PizzaType::Regina,    { {Ingredient::Dough, Ingredient::Tomato, Ingredient::Gruyere, Ingredient::Ham, Ingredient::Mushrooms}, 2 } },
@@ -33,10 +39,34 @@ const inline std::unordered_map<PizzaType, PizzaRecipe> Pizzas {
 class Cook : public Thread
 {
     public:
+        /**
+         * @brief Construct a new Cook object
+         * @param id 
+         * @param commands 
+         */
         explicit Cook(size_t id, SafeQueue<Pizza> &commands) : _id(id), _commands(commands) {}
         ~Cook() = default;
+
+        /**
+         * @brief Cook pizza method
+         * 
+         * Prepare a command and consume the kitchen stock
+         * @param pizza_name 
+         * @param kitchen_stock 
+         * @return true 
+         * @return false 
+         */
         bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock);
 
+        /**
+         * @brief Principal loop for Cook
+         * 
+         * Cook pizzas from the commands queue and wait if there is not enough ingredients
+         * @param is_running 
+         * @param stock 
+         * @param mutex_stock 
+         * @param kitchen_stock 
+         */
         void run(bool &is_running, ConditionVariable &stock, Mutex &mutex_stock, PizzaIngredients &kitchen_stock);
 
     private:
