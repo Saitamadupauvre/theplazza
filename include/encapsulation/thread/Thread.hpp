@@ -23,9 +23,9 @@ class Thread : public virtual IThread
             return _status;
         }
 
-        void start(std::function<void *(void *)> function, void *args) override {
+        void start(std::function<void()> function) override {
             _status = Status::Running;
-            _thread = std::thread(function, args);
+            _thread = std::thread(function);
         }
 
         void wait() override {
