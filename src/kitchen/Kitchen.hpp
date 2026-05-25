@@ -1,6 +1,5 @@
 #pragma once
 
-#include "encapsulation/thread/pool/ThreadPool.hpp"
 #include "encapsulation/thread/Thread.hpp"
 
 #include "encapsulation/mutex/Mutex.hpp"
@@ -12,6 +11,7 @@
 #include "models/Pizza.hpp"
 
 #include <vector>
+#include <memory>
 #include <iostream>
 
 namespace plazza {
@@ -29,7 +29,7 @@ class Kitchen
     private:
         bool _isOpen;
 
-        std::vector<Cook> _cooks;
+        std::vector<std::unique_ptr<Cook>> _cooks;
 
         unsigned int _nb_cooks;
         PizzaIngredients _ingredients;
@@ -37,7 +37,7 @@ class Kitchen
         SafeQueue<Pizza> _commands;
 
         ConditionVariable _stock;
-        Mutex mutex_stock;
+        Mutex _mutex_stock;
 
         ConditionVariable _open_kitchen;
         Mutex _kitchen_mutex;

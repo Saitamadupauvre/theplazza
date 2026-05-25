@@ -5,10 +5,12 @@ namespace plazza
 
 Kitchen::Kitchen(unsigned int nb_cooks) : _isOpen(true), _nb_cooks(nb_cooks) {
     for (unsigned int i = 0; i < nb_cooks; i++) {
-        _cooks.emplace_back(Cook(i, _commands));
+        _cooks.push_back(std::make_unique<Cook>(i, _commands));
     }
     for (unsigned int i = 0; i < nb_cooks; i++) {
-        _cooks.at(i).start(&Cook::run, &_cooks.at(i));
+        _cooks.at(i)->start([this, i]() {
+            _cooks.at(i)->run(_isOpen, _stock, _mutex_stock, _ingredients); 
+        });
     }
 }
 
