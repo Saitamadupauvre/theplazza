@@ -59,6 +59,17 @@ class Cook : public Thread
         bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock);
 
         /**
+         * @brief Consume ingredient from the kitchen stock method
+         * 
+         * @param recipe 
+         * @param kitchen_stock 
+         * @param mutex 
+         * @return true 
+         * @return false 
+         */
+        bool consumeIngredients(const PizzaRecipe &recipe, PizzaIngredients &kitchen_stock, Mutex &mutex);
+
+        /**
          * @brief Principal loop for Cook
          * 
          * Cook pizzas from the commands queue and wait if there is not enough ingredients

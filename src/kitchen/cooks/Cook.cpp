@@ -2,7 +2,7 @@
 
 namespace plazza {
 
-static bool consume_ingredients(const PizzaRecipe &recipe, PizzaIngredients &kitchen_stock,
+bool Cook::consumeIngredients(const PizzaRecipe &recipe, PizzaIngredients &kitchen_stock,
     Mutex &mutex)
 {
     ScopedLock scoped_lock(mutex);
@@ -22,7 +22,7 @@ bool Cook::cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock) {
         throw KitchenException("Pizza type not found in recipe book");
     
     auto &recipe = pizza_type->second;
-    if (!consume_ingredients(recipe, kitchen_stock, _lock))
+    if (!consumeIngredients(recipe, kitchen_stock, _lock))
         return false;
 
     std::unique_lock<std::mutex> lock(_lock.getOriginMutex());
