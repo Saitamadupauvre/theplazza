@@ -19,12 +19,9 @@ void ReceptionCLI::start()
     
     printPrompt();
     
-    auto entry = [](void *arg) -> void * {
-        static_cast<ReceptionCLI *>(arg)->runInputListener();
-        return nullptr;
-    };
-
-    _inputThread.start(entry, this);
+    _inputThread.start([this]() {
+        runInputListener();
+    });
 }
 
 void ReceptionCLI::stop()
