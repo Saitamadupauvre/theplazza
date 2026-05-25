@@ -10,6 +10,7 @@
 #include "ingredients/PizzaIngredients.hpp"
 #include "exceptions/KitchenException.hpp"
 #include "encapsulation/mutex/scoped_lock/ScopedLock.hpp"
+#include "encapsulation/safe_queue/SafeQueue.hpp"
 
 #include "encapsulation/condition_variable/ConditionVariable.hpp"
 
@@ -32,14 +33,19 @@ const inline std::unordered_map<PizzaType, PizzaRecipe> Pizzas {
 class Cook : public Thread
 {
     public:
-        Cook(size_t id) : _id(id) {}
+        explicit Cook(size_t id, SafeQueue<Pizza> &commands) : _id(id), _commands(commands) {}
         ~Cook() = default;
         bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock);
 
+        void run(bool &is_running, ConditionVariable &stock, Mutex &mutex_stock, PizzaIngredients &kitchen_stock);
+
     private:
         size_t _id;
+        ConditionVariable _wait;
         ConditionVariable _timer;
         Mutex _lock;
+
+        SafeQueue<Pizza> &_commands;
 };
 
 };

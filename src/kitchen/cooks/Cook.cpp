@@ -30,4 +30,15 @@ bool Cook::cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock) {
     return _timer.isTimeElapsed(lock, std::chrono::seconds(recipe.cooking_time));
 }
 
+void Cook::run(bool &is_running, ConditionVariable &stock, Mutex &mutex_stock,
+    PizzaIngredients &kitchen_stock) {
+    while (is_running) {
+        auto pizza = _commands.pop();
+        if (!cookPizza(pizza.type, kitchen_stock)) {
+            std::unique_lock<std::mutex> stock_lock(mutex_stock.getOriginMutex());
+            stock.wait(stock_lock);
+        }
+    }
+}
+
 };
