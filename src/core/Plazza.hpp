@@ -3,6 +3,8 @@
 #include "config/ProgramConfig.hpp"
 #include "cli/ReceptionCLI.hpp"
 #include "models/Command.hpp"
+#include "reception/Reception.hpp"
+
 #include <functional>
 #include <unordered_map>
 
@@ -30,6 +32,7 @@ private:
 
     ProgramConfig _config;
     ReceptionCLI _cli;
+    Reception _reception;
 };
 
 } // namespace plazza

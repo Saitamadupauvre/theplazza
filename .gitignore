@@ -1,4 +1,6 @@
 /build
 plazza
+*.json
+.cache
 
 _*
