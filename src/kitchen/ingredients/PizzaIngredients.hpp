@@ -17,7 +17,7 @@ class PizzaIngredients
         PizzaIngredients();
         ~PizzaIngredients() = default;
 
-        void refillStocks();
+        void refillStocks(ConditionVariable &stock);
 
         void consumeIngredients(const Ingredient &ingredient_name);
         bool haveIngredient(const Ingredient &ingredient_name);

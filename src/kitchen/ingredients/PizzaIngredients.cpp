@@ -1,5 +1,5 @@
 #include "PizzaIngredients.hpp"
-#include "cooking/CookingPizza.hpp"
+#include "encapsulation/condition_variable/ConditionVariable.hpp"
 
 namespace plazza {
 
@@ -21,7 +21,8 @@ PizzaIngredients::PizzaIngredients() {
     _ingredients = fillStock();
 }
 
-void PizzaIngredients::refillStocks() {
+void PizzaIngredients::refillStocks(ConditionVariable &stock) {
+    stock.notifyAll();
     _ingredients = fillStock(); 
 }
 
