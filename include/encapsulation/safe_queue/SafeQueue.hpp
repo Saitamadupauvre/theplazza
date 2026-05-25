@@ -2,9 +2,12 @@
 
 #include <queue>
 #include <condition_variable>
-#include <mutex>
 
 #include "encapsulation/safe_queue/ISafeQueue.hpp"
+#include "encapsulation/condition_variable/ConditionVariable.hpp"
+
+#include "encapsulation/mutex/Mutex.hpp"
+#include "encapsulation/mutex/scoped_lock/ScopedLock.hpp"
 
 template<typename T>
 class SafeQueue : public virtual ISafeQueue<T>
@@ -14,26 +17,16 @@ class SafeQueue : public virtual ISafeQueue<T>
         ~SafeQueue() = default;
 
         void push(const T &value) override {
-            std::unique_lock<std::mutex> lock(_mutex);
+            ScopedLock scoped_lock(_mutex);
             _queue.push(value);
-            _condition_variable.notify_one();
-        }
-
-        bool tryPop(T &value) override {
-            std::unique_lock<std::mutex> lock(_mutex);
-            
-            if (_queue.empty())
-                return false;
-            
-            value = _queue.front();
-            _queue.pop();
-            return true;
+            _condition_variable.notifyOne();
         }
 
         T pop() override {
-            std::unique_lock<std::mutex> lock(_mutex);
+            ScopedLock scoped_lock(_mutex);
             
             while (_queue.empty()) {
+                std::unique_lock<std::mutex> lock(_mutex.getOriginMutex());
                 _condition_variable.wait(lock);
             }
             
@@ -42,18 +35,32 @@ class SafeQueue : public virtual ISafeQueue<T>
             return value;
         }
 
+        bool tryPop(T &value) override {
+            if (_queue.empty())
+                return false;
+
+            value = _queue.front();
+            _queue.pop();
+            return true;
+        }
+
+        T front() override {
+            ScopedLock scoped_lock(_mutex);
+            return _queue.front();
+        }
+
         bool empty() {
-            std::unique_lock<std::mutex> lock(_mutex);
+            ScopedLock scoped_lock(_mutex);
             return _queue.empty();
         }
 
         size_t size() {
-            std::unique_lock<std::mutex> lock(_mutex);
+            ScopedLock scoped_lock(_mutex);
             return _queue.size();
         }
 
     private:
         std::queue<T> _queue;
-        std::mutex _mutex;
-        std::condition_variable _condition_variable;
+        Mutex _mutex;
+        ConditionVariable _condition_variable;
 };
