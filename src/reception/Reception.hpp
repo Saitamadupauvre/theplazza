@@ -5,6 +5,7 @@
 #include "encapsulation/fork/ProcessManager.hpp"
 #include "models/Pizza.hpp"
 #include "ipc/socket/Socket.hpp"
+#include "cli/ReceptionCLI.hpp"
 
 #include <sys/types.h>
 #include <vector>
@@ -15,7 +16,7 @@ namespace plazza {
 class Reception
 {
     public:
-        Reception();
+        Reception(ReceptionCLI &cli) : _cli(cli) {}
         ~Reception();
 
         void AllocateNewOrder(const plazza::Pizza &pizza);
@@ -27,6 +28,8 @@ class Reception
 
     private:
         void TryCollectKitchenReplies(int timeoutMs = 0);
+
+        ReceptionCLI &_cli;
 
         ProcessManager _processManager;
         std::size_t _kitchenProcTracker = 0;

@@ -11,7 +11,7 @@
 namespace plazza
 {
 
-Plazza::Plazza(int argc, const char **argv)
+Plazza::Plazza(int argc, const char **argv): _cli(), _reception(_cli)
 {
     ConfigParser parser;
 
@@ -59,7 +59,6 @@ void Plazza::processUserCommande(const ParsedCommand &cmd)
         { CommandType::Exit, [this](const ParsedCommand &) { _isRunning = false; } },
         { CommandType::Empty, []([[maybe_unused]] const ParsedCommand &) {} },
         { CommandType::StatusRequest, [this](const ParsedCommand &) {
-                _cli.printMessage("Status requested.");
                 _reception.ReceptionStatusCheck();
             }
         },
@@ -67,7 +66,6 @@ void Plazza::processUserCommande(const ParsedCommand &cmd)
                 for (const auto &pizza : p.pizzas) {
                     _reception.AllocateNewOrder(pizza);
                 }
-                _cli.printMessage("New order received: " + std::to_string(p.pizzas.size()) + " pizzas.");
             }
         },
         { CommandType::Invalid, [this](const ParsedCommand &) {

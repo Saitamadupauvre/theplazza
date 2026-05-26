@@ -38,11 +38,6 @@ namespace
 
 }
 
-plazza::Reception::Reception()
-{
-    _kitchenProcTracker = 0;
-}
-
 plazza::Reception::~Reception() {}
 
 void plazza::Reception::ReceptionSetupConfig(const plazza::ProgramConfig &progCfg)
@@ -58,13 +53,15 @@ void plazza::Reception::ReceptionStatusCheck(void)
         writePacket(kitchen.ipcSocket, makeTextPacket(MessageType::StatusRequest, ""));
     }
     TryCollectKitchenReplies(200);
-    std::cout << "Reception Status Check:" << std::endl;
-    std::cout << "Number of active kitchens: " << _kitchenProcTracker << std::endl;
+    _cli.printMessage("Reception Status Check:");
+    _cli.printMessage("Number of active kitchens: " + std::to_string(_kitchenProcTracker));
     for (const auto &kitchen : _kitchenList) {
-        std::cout << "Kitchen ID: " << kitchen.kitchen_id
-                  << ", Current Load: " << kitchen.current_load
-                  << ", Max Capacity: " << kitchen.max_capacity
-                  << ", Overworked: " << (kitchen.isOverWorked() ? "Yes" : "No") << std::endl;
+        std::stringstream ss;
+        ss << "Kitchen ID: " << kitchen.kitchen_id
+           << ", Current Load: " << kitchen.current_load
+           << ", Max Capacity: " << kitchen.max_capacity
+           << ", Overworked: " << (kitchen.isOverWorked() ? "Yes" : "No");
+        _cli.printMessage(ss.str());
     }
 }
 
