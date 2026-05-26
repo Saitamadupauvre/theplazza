@@ -7,12 +7,13 @@
 
 #include "encapsulation/thread/Thread.hpp"
 #include "encapsulation/mutex/Mutex.hpp"
-#include "ingredients/PizzaIngredients.hpp"
+#include "kitchen/ingredients/PizzaIngredients.hpp"
 #include "exceptions/KitchenException.hpp"
 #include "encapsulation/mutex/scoped_lock/ScopedLock.hpp"
 #include "encapsulation/safe_queue/SafeQueue.hpp"
 
 #include "encapsulation/condition_variable/ConditionVariable.hpp"
+#include "utils/Time.hpp"
 
 #include "models/Pizza.hpp"
 
@@ -44,7 +45,8 @@ class Cook : public Thread
          * @param id 
          * @param commands 
          */
-        explicit Cook(size_t id, SafeQueue<Pizza> &commands) : _id(id), _commands(commands) {}
+        explicit Cook(size_t id, SafeQueue<Pizza> &commands, double time_multiplier)
+            : _id(id), _commands(commands), _timeMultiplier(time_multiplier) {}
         ~Cook() = default;
 
         /**
@@ -82,6 +84,7 @@ class Cook : public Thread
 
     private:
         size_t _id;
+        double _timeMultiplier;
         ConditionVariable _wait;
         ConditionVariable _timer;
         Mutex _lock;

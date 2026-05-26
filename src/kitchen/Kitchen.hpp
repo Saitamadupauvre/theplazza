@@ -4,15 +4,18 @@
 
 #include "encapsulation/mutex/Mutex.hpp"
 #include "encapsulation/condition_variable/ConditionVariable.hpp"
+#include "ipc/socket/Socket.hpp"
 
 #include "ingredients/PizzaIngredients.hpp"
-#include "cooks/Cook.hpp"
+#include "kitchen/cooks/Cook.hpp"
+#include "utils/Time.hpp"
 
 #include "models/Pizza.hpp"
 
 #include <vector>
 #include <memory>
 #include <iostream>
+#include <functional>
 
 namespace plazza {
 
@@ -24,11 +27,11 @@ class Kitchen
          * 
          * @param nb_cooks 
          */
-        explicit Kitchen(unsigned int nb_cooks, unsigned int refill_time);
+        explicit Kitchen(unsigned int nb_cooks, unsigned int refill_time_ms, double time_multiplier);
         /**
          * @brief Destroy the Kitchen object
          */
-        ~Kitchen() = default;
+        ~Kitchen();
 
         /**
          * @brief Receive a new pizza to prepare via the communication process
@@ -42,7 +45,10 @@ class Kitchen
          * 
          * Check if the kitchen should exit or not while cooks are working
          */
-        void runKitchen();
+        void runKitchen(Socket &socket);
+
+        bool tick();
+        void shutdown();
 
     private:
         bool _isOpen;
@@ -74,7 +80,12 @@ class Kitchen
         /**
          * @brief Number of seconds between each ingredients refill
          */
-        unsigned int _refill_time;
+        unsigned int _refill_time_ms;
+        double _time_multiplier;
+        bool _stopped = false;
+        TimePoint _last_activity;
+
+        Mutex _socket_mutex;
 
         /**
          * @brief Kitchen opening condition variable and mutex pair

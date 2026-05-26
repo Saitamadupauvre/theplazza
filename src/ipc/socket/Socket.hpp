@@ -6,13 +6,12 @@
 #include <unistd.h>
 #include <cstring>
 
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include "serialization/Packet.hpp"
 
 constexpr int SOCKET_FAILED = -1;
 constexpr int EMPTY_SOCKET = -1;
@@ -52,8 +51,6 @@ public:
     ssize_t writeSome(const void* data, size_t size);
     void writeAll(const void* data, size_t size);
     void writeAll(std::string_view data);
-    void writePacket(const plazza::Packet& packet);
-    plazza::Packet readPacket();
 
     template<typename... T>
     void writeMulti(const T&... parts)

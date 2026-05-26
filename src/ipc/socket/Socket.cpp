@@ -1,7 +1,6 @@
 #include "./Socket.hpp"
 
 #include <array>
-#include <cstdint>
 #include <vector>
 
 Socket::Socket(int domain, int type)
@@ -182,28 +181,6 @@ void Socket::writeAll(const void* data, size_t size)
 void Socket::writeAll(std::string_view data)
 {
     writeAll(data.data(), data.size());
-}
-
-void Socket::writePacket(const plazza::Packet& packet)
-{
-    std::uint32_t size = static_cast<std::uint32_t>(packet.data.size());
-    std::uint32_t netSize = htonl(size);
-
-    writeAll(&netSize, sizeof(netSize));
-    if (!packet.data.empty())
-        writeAll(packet.data.data(), packet.data.size());
-}
-
-plazza::Packet Socket::readPacket()
-{
-    std::uint32_t netSize = 0;
-
-    readAll(&netSize, sizeof(netSize));
-    std::uint32_t size = ntohl(netSize);
-
-    plazza::Packet packet;
-    packet.data = readBytes(size);
-    return packet;
 }
 
 sockaddr_in Socket::peerAddress() const

@@ -1,5 +1,7 @@
 #include "cooks/Cook.hpp"
 
+#include <iostream>
+
 namespace plazza {
 
 bool Cook::consumeIngredients(const PizzaRecipe &recipe, PizzaIngredients &kitchen_stock,
@@ -25,18 +27,22 @@ bool Cook::cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock) {
     if (!consumeIngredients(recipe, kitchen_stock, _lock))
         return false;
 
-    std::unique_lock<std::mutex> lock(_lock.getOriginMutex());
-
-    return _timer.isTimeElapsed(lock, std::chrono::seconds(recipe.cooking_time));
+    std::cout << "Cook " << _id << " starts " << static_cast<int>(pizza_name) << std::endl;
+    Clock::sleep_for(Duration::fromSecondsWithMultiplier(static_cast<double>(recipe.cooking_time), _timeMultiplier));
+    std::cout << "Cook " << _id << " finished " << static_cast<int>(pizza_name) << std::endl;
+    return true;
 }
 
 void Cook::run(bool &is_running, ConditionVariable &stock, Mutex &mutex_stock,
     PizzaIngredients &kitchen_stock) {
     while (is_running) {
         auto pizza = _commands.pop();
+        if (pizza.id == 0)
+            break;
         if (!cookPizza(pizza.type, kitchen_stock)) {
             std::unique_lock<std::mutex> stock_lock(mutex_stock.getOriginMutex());
             stock.wait(stock_lock);
+            _commands.push(pizza);
         }
     }
 }

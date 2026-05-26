@@ -4,6 +4,7 @@
 #include "config/ProgramConfig.hpp"
 #include "encapsulation/fork/ProcessManager.hpp"
 #include "models/Pizza.hpp"
+#include "ipc/socket/Socket.hpp"
 
 #include <sys/types.h>
 #include <vector>
@@ -25,6 +26,8 @@ class Reception
         void KillKitchenProc(void);
 
     private:
+        void TryCollectKitchenReplies(void);
+
         ProcessManager _processManager;
         std::size_t _kitchenProcTracker = 0;
         plazza::ProgramConfig _progCfg;
@@ -34,6 +37,7 @@ class Reception
             pid_t kitchen_id;
             ssize_t current_load = 0;
             ssize_t max_capacity = 0;
+            Socket ipcSocket;
 
             // std::unique_ptr<IPCCommunication> IPCChannel;
             [[nodiscard]]bool isOverWorked(void) const {

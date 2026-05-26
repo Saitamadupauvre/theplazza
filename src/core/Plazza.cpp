@@ -66,7 +66,6 @@ void Plazza::processUserCommande(const ParsedCommand &cmd)
         { CommandType::NewOrder, [this](const ParsedCommand &p) {
                 for (const auto &pizza : p.pizzas) {
                     _reception.AllocateNewOrder(pizza);
-                    (void)pizza; // placeholder: integrate order handling here
                 }
                 _cli.printMessage("New order received: " + std::to_string(p.pizzas.size()) + " pizzas.");
             }

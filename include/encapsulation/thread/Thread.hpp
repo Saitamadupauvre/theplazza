@@ -19,6 +19,11 @@ class Thread : public virtual IThread
         explicit Thread() : 
         _status(Status::Started) {}
 
+        ~Thread() override {
+            if (_thread.joinable())
+                _thread.join();
+        }
+
         Status getStatus() override {
             return _status;
         }
