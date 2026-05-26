@@ -18,6 +18,7 @@ public:
     
     void pollLoop(int timeoutMs = -1);
 
+public:
     class PollException : public std::exception
     {
     public:

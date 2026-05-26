@@ -45,8 +45,8 @@ class Cook : public Thread
          * @param id 
          * @param commands 
          */
-        explicit Cook(size_t id, SafeQueue<Pizza> &commands, double time_multiplier)
-            : _id(id), _commands(commands), _timeMultiplier(time_multiplier) {}
+        explicit Cook(size_t id, SafeQueue<Pizza> &commands, SafeQueue<Pizza> &completed, double time_multiplier)
+            : _id(id), _commands(commands), _completed(completed), _timeMultiplier(time_multiplier) {}
         ~Cook() = default;
 
         /**
@@ -58,7 +58,7 @@ class Cook : public Thread
          * @return true 
          * @return false 
          */
-        bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock);
+        bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock, Mutex &stock_mutex);
 
         /**
          * @brief Consume ingredient from the kitchen stock method
@@ -85,11 +85,9 @@ class Cook : public Thread
     private:
         size_t _id;
         double _timeMultiplier;
-        ConditionVariable _wait;
-        ConditionVariable _timer;
-        Mutex _lock;
 
         SafeQueue<Pizza> &_commands;
+        SafeQueue<Pizza> &_completed;
 };
 
 };

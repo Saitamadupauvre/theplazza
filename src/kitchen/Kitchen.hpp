@@ -49,6 +49,9 @@ class Kitchen
 
         bool tick();
         void shutdown();
+    
+    private:
+        static constexpr unsigned int _inactivity_delay = 5;
 
     private:
         bool _isOpen;
@@ -68,6 +71,7 @@ class Kitchen
          * @brief Commands safe queue to be prepared by cooks
          */
         SafeQueue<Pizza> _commands;
+        SafeQueue<Pizza> _completed;
 
         /**
          * @brief Stock condition variable and mutex pair

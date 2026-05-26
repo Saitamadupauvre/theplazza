@@ -26,7 +26,7 @@ class Reception
         void KillKitchenProc(void);
 
     private:
-        void TryCollectKitchenReplies(void);
+        void TryCollectKitchenReplies(int timeoutMs = 0);
 
         ProcessManager _processManager;
         std::size_t _kitchenProcTracker = 0;
