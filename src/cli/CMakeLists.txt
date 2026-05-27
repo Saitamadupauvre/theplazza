@@ -1,6 +1,5 @@
 add_library(cli_lib
     ReceptionCLI.cpp
-    WakeableCin.cpp
 )
 
 target_include_directories(cli_lib PUBLIC

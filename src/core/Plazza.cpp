@@ -40,9 +40,11 @@ void Plazza::run()
 
         auto command = _cli.popCommand();
         if (command) {
-            _cli.canDisplayPrompt();
             try {
                 ParsedCommand parsed = CommandParser::parse(*command);
+                if (parsed.type != CommandType::Exit) {
+                    _cli.canDisplayPrompt();
+                }
                 processUserCommande(parsed);
             } catch (const ParsingException &e) {
                 _cli.printError(e.what());

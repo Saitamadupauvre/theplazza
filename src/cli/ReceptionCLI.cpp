@@ -29,8 +29,6 @@ void ReceptionCLI::stop()
     if (!_isRunning) return;
     _isRunning = false;
 
-    _wakeableCin.wake();
-
     if (_inputThread.getStatus() == Status::Running) {
         _inputThread.wait();
     }
@@ -45,7 +43,7 @@ void ReceptionCLI::runInputListener()
             continue;
         }
         printPrompt();
-        if (!_wakeableCin.getline(line)) {
+        if (!std::getline(std::cin, line)) {
             break;
         }
         if (!line.empty()) {
