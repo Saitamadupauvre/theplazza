@@ -7,12 +7,13 @@
 
 #include "encapsulation/thread/Thread.hpp"
 #include "encapsulation/mutex/Mutex.hpp"
-#include "ingredients/PizzaIngredients.hpp"
+#include "kitchen/ingredients/PizzaIngredients.hpp"
 #include "exceptions/KitchenException.hpp"
 #include "encapsulation/mutex/scoped_lock/ScopedLock.hpp"
 #include "encapsulation/safe_queue/SafeQueue.hpp"
 
 #include "encapsulation/condition_variable/ConditionVariable.hpp"
+#include "utils/Time.hpp"
 
 #include "models/Pizza.hpp"
 
@@ -44,7 +45,8 @@ class Cook : public Thread
          * @param id 
          * @param commands 
          */
-        explicit Cook(size_t id, SafeQueue<Pizza> &commands) : _id(id), _commands(commands) {}
+        explicit Cook(size_t id, SafeQueue<Pizza> &commands, SafeQueue<Pizza> &completed, double time_multiplier)
+            : _id(id), _commands(commands), _completed(completed), _timeMultiplier(time_multiplier) {}
         ~Cook() = default;
 
         /**
@@ -56,7 +58,7 @@ class Cook : public Thread
          * @return true 
          * @return false 
          */
-        bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock);
+        bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock, Mutex &stock_mutex);
 
         /**
          * @brief Consume ingredient from the kitchen stock method
@@ -82,11 +84,10 @@ class Cook : public Thread
 
     private:
         size_t _id;
-        ConditionVariable _wait;
-        ConditionVariable _timer;
-        Mutex _lock;
+        double _timeMultiplier;
 
         SafeQueue<Pizza> &_commands;
+        SafeQueue<Pizza> &_completed;
 };
 
 };

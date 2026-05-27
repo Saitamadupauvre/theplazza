@@ -32,11 +32,7 @@ bool PizzaIngredients::haveIngredient(const Ingredient &ingredient_name) {
         throw KitchenException("Ingredient not found in stock map.");
     }
 
-    if (it->second < 1) {
-        throw KitchenException("Not enough ingredient for this recipe");
-        return false;
-    }
-    return true;
+    return it->second >= 1;
 }
 
 void PizzaIngredients::consumeIngredients(const Ingredient &ingredient_name) {
