@@ -5,12 +5,12 @@
 
 #include <iostream>
 
-WakeableCin::WakeableCin() { pipe(_pipe); }
+WakeableCin::WakeableCin() { (void)pipe(_pipe); }
 WakeableCin::~WakeableCin() { close(_pipe[0]); close(_pipe[1]); }
 
 void WakeableCin::wake() {
     char b = 1;
-    write(_pipe[1], &b, 1);
+    (void)write(_pipe[1], &b, 1);
 }
 
 bool WakeableCin::getline(std::string& out) {
