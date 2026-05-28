@@ -24,7 +24,7 @@ class ConditionVariable : public virtual IConditionVariable
             _variable.notify_one();
         }
 
-        virtual bool isTimeElapsed(std::unique_lock<std::mutex> &lock, std::chrono::milliseconds wait_time) {
+        bool isTimeElapsed(std::unique_lock<std::mutex> &lock, std::chrono::milliseconds wait_time) override {
             std::cv_status status = _variable.wait_for(lock, wait_time);
             if (status == std::cv_status::no_timeout)
                 return false;
