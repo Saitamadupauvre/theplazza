@@ -36,7 +36,7 @@ static void sendIdPacket(Socket &socket, MessageType type, std::size_t id)
     uint32_t net_id = htonl(id32);
     std::vector<std::uint8_t> data(4);
     std::memcpy(&data[0], &net_id, sizeof(net_id));
-    writePacket(socket, Packet(type, std::move(data)));
+    socket << Packet(type, std::move(data));
 }
 
 } // namespace
@@ -98,7 +98,8 @@ void Kitchen::runKitchen(Socket &socket) {
 
     pm.addSocket(socket.fd(), POLLIN, [&socket, this](int fd) {
         try {
-            auto packet = readPacket(socket);
+            plazza::Packet packet;
+            socket >> packet;
             if (packet.type == MessageType::Order) {
                 auto pizza = parsePizzaPacket(packet);
                 size_t capacity = 2 * _nb_cooks;
@@ -111,7 +112,7 @@ void Kitchen::runKitchen(Socket &socket) {
             } else if (packet.type == MessageType::StatusRequest) {
                 std::ostringstream oss;
                 oss << _commands.size() << ' ' << (2 * _nb_cooks);
-                writePacket(socket, plazza::makeTextPacket(MessageType::StatusReply, oss.str()));
+                socket << plazza::makeTextPacket(MessageType::StatusReply, oss.str());
             }
         } catch (const std::exception &e) {
         }
@@ -137,7 +138,7 @@ void Kitchen::runKitchen(Socket &socket) {
         sendIdPacket(socket, MessageType::Done, done.id);
     }
 
-    writePacket(socket, plazza::makeTextPacket(MessageType::Exit, ""));
+    socket << plazza::makeTextPacket(MessageType::Exit, "");
     shutdown();
 }
 

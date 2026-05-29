@@ -5,6 +5,8 @@
 #include "ipc/poll/PollManager.hpp"
 #include "serialization/Packet.hpp"
 #include "serialization/PacketIO.hpp"
+#include "encapsulation/safe_queue/SafeQueue.hpp"
+#include "encapsulation/thread/Thread.hpp"
 
 #include <sys/types.h>
 #include <unistd.h>
@@ -20,8 +22,6 @@ namespace
 {
     using plazza::Packet;
     using plazza::makeTextPacket;
-    using plazza::readPacket;
-    using plazza::writePacket;
     using plazza::MessageType;
 
     Packet makePizzaPacket(const plazza::Pizza &pizza)
@@ -49,18 +49,18 @@ void plazza::Reception::ReceptionStatusCheck(void)
 {
     TryCollectKitchenReplies(200);
 
-    for (auto &kitchen : _kitchenList) {
-        writePacket(kitchen.ipcSocket, makeTextPacket(MessageType::StatusRequest, ""));
+    for (auto &kitchenPtr : _kitchenList) {
+        kitchenPtr->sendQueue.push(makeTextPacket(MessageType::StatusRequest, ""));
     }
     TryCollectKitchenReplies(200);
     _cli.printMessage("Reception Status Check:");
     _cli.printMessage("Number of active kitchens: " + std::to_string(_kitchenProcTracker));
-    for (const auto &kitchen : _kitchenList) {
+    for (const auto &kitchenPtr : _kitchenList) {
         std::stringstream ss;
-        ss << "Kitchen ID: " << kitchen.kitchen_id
-           << ", Current Load: " << kitchen.current_load
-           << ", Max Capacity: " << kitchen.max_capacity
-           << ", Overworked: " << (kitchen.isOverWorked() ? "Yes" : "No");
+        ss << "Kitchen ID: " << kitchenPtr->kitchen_id
+           << ", Current Load: " << kitchenPtr->current_load.load()
+           << ", Max Capacity: " << kitchenPtr->max_capacity
+           << ", Overworked: " << (kitchenPtr->isOverWorked() ? "Yes" : "No");
         _cli.printMessage(ss.str());
     }
 }
@@ -91,11 +91,46 @@ void plazza::Reception::SpawnKitchenProc(const plazza::ProgramConfig &progCfg)
     try {
         pid_t kPid = _processManager.forkChild(KitchenTask, KitchenExitHandler);
     
-        KitchensProc newKitchenProc;
-        newKitchenProc.kitchen_id = kPid;
-        newKitchenProc.max_capacity = 2 * progCfg.cooksPerKitchen;
-        newKitchenProc.current_load = 0;
-        newKitchenProc.ipcSocket = std::move(parentSocket);
+        auto newKitchenProc = std::make_unique<KitchensProc>();
+        newKitchenProc->kitchen_id = kPid;
+        newKitchenProc->max_capacity = 2 * progCfg.cooksPerKitchen;
+        newKitchenProc->current_load.store(0);
+        newKitchenProc->ipcSocket = std::move(parentSocket);
+
+        // start writer thread for this kitchen: it will perform blocking writes
+        // so Reception thread is not blocked when enqueueing packets
+        newKitchenProc->writerRunning.store(true);
+        newKitchenProc->readerRunning.store(true);
+        KitchensProc *rawPtr = newKitchenProc.get();
+        rawPtr->writerThread.start([rawPtr]() {
+            try {
+                while (rawPtr->writerRunning.load()) {
+                    plazza::Packet pkt = rawPtr->sendQueue.pop();
+                    if (!rawPtr->writerRunning.load()) break;
+                    try {
+                        rawPtr->ipcSocket << pkt;
+                    } catch (const std::exception &) {
+                        break;
+                    }
+                }
+            } catch (...) {}
+        });
+
+        rawPtr->readerThread.start([rawPtr]() {
+            try {
+                while (rawPtr->readerRunning.load()) {
+                    plazza::Packet pkt;
+                    try {
+                        rawPtr->ipcSocket >> pkt;
+                    } catch (const std::exception &) {
+                        break;
+                    }
+                    rawPtr->recvQueue.push(pkt);
+                    if (pkt.type == MessageType::Exit)
+                        break;
+                }
+            } catch (...) {}
+        });
 
         _kitchenList.push_back(std::move(newKitchenProc));
         _kitchenProcTracker++;
@@ -114,49 +149,61 @@ void plazza::Reception::AllocateNewOrder(const plazza::Pizza &pizza)
 {
     KitchensProc *targetKitchen = nullptr;
 
-    for (auto &kitchen: _kitchenList) {
+    for (auto &kitchenPtr: _kitchenList) {
+        auto &kitchen = *kitchenPtr;
         if (!kitchen.isOverWorked()) {
-            if (!targetKitchen || kitchen.current_load < targetKitchen->current_load) {
-                targetKitchen = &kitchen;
+            if (!targetKitchen || kitchen.current_load.load() < targetKitchen->current_load.load()) {
+                targetKitchen = kitchenPtr.get();
             }
         }
     }
 
     if (targetKitchen == nullptr) {
         SpawnKitchenProc(_progCfg);
-        targetKitchen = &_kitchenList.back();
+        targetKitchen = _kitchenList.back().get();
     }
 
     for (int attempt = 0; attempt < 3; ++attempt) {
-        writePacket(targetKitchen->ipcSocket, makePizzaPacket(pizza));
+        targetKitchen->sendQueue.push(makePizzaPacket(pizza));
 
         bool receivedNack = false;
         bool receivedAck = false;
-        PollManager pollManager;
-        pollManager.addSocket(targetKitchen->ipcSocket.fd(), POLLIN,
-            [&](int) {
-                auto resp = readPacket(targetKitchen->ipcSocket);
+
+        using clock = std::chrono::steady_clock;
+        auto start = clock::now();
+        auto timeout = std::chrono::milliseconds(20);
+        while (clock::now() - start < timeout) {
+            plazza::Packet resp;
+            if (targetKitchen->recvQueue.tryPop(resp)) {
                 if (resp.type == MessageType::Nack) {
                     receivedNack = true;
+                    break;
                 } else if (resp.type == MessageType::Ack) {
                     receivedAck = true;
+                    break;
                 } else if (resp.type == MessageType::Done) {
-                    if (targetKitchen->current_load > 0)
-                        --targetKitchen->current_load;
+                    if (targetKitchen->current_load.load() > 0)
+                        targetKitchen->current_load.fetch_sub(1);
                 }
-            });
-
-        pollManager.pollLoop(200);
+            } else {
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+        }
 
         if (receivedNack) {
-            if (targetKitchen->current_load > 0)
-                --targetKitchen->current_load;
+            if (targetKitchen->current_load.load() > 0)
+                targetKitchen->current_load.fetch_sub(1);
             SpawnKitchenProc(_progCfg);
-            targetKitchen = &_kitchenList.back();
+            targetKitchen = _kitchenList.back().get();
             continue;
         }
 
-        targetKitchen->current_load++;
+        if (!receivedAck) {
+            targetKitchen->current_load.fetch_add(1);
+            break;
+        }
+
+        targetKitchen->current_load.fetch_add(1);
         break;
     }
 
@@ -171,54 +218,77 @@ void plazza::Reception::TryCollectKitchenReplies(int timeoutMs)
     PollManager pm;
     std::unordered_map<int, KitchensProc*> fdmap;
     std::unordered_set<int> disconnectedFds;
-    for (auto &kitchen : _kitchenList) {
-        int fd = kitchen.ipcSocket.fd();
-        fdmap[fd] = &kitchen;
-        pm.addSocket(fd, POLLIN, [&](int fd) {
-            auto it = fdmap.find(fd);
-            if (it == fdmap.end())
-                return;
-            KitchensProc *k = it->second;
-            try {
-                auto packet = readPacket(k->ipcSocket);
-                if (packet.type == MessageType::Exit) {
-                    disconnectedFds.insert(fd);
-                    return;
-                }
-                if ((packet.type == MessageType::Done || packet.type == MessageType::Ack || packet.type == MessageType::Nack) && packet.data.size() >= 4) {
-                    uint32_t net_id = 0;
-                    std::memcpy(&net_id, &packet.data[0], sizeof(net_id));
-                    uint32_t id32 = ntohl(net_id);
-                    if (packet.type == MessageType::Done && k->current_load > 0) {
-                        --k->current_load;
-                    }
-                }
-            } catch (const std::exception &e) {
-                std::string msg = e.what();
-                if (msg == "Unexpected end of stream" || msg == "Read failed") {
-                    disconnectedFds.insert(fd);
-                    return;
-                }
-            }
-        });
-    }
-
+    // Drain recvQueue for each kitchen. If timeoutMs>0, poll for that duration by looping.
     const int sliceMs = timeoutMs <= 0 ? 0 : std::min(timeoutMs, 50);
+    using clock = std::chrono::steady_clock;
+    auto start = clock::now();
+
+    auto handle_packet = [&](KitchensProc *k, plazza::Packet &packet, int fd) {
+        if (packet.type == MessageType::Exit) {
+            disconnectedFds.insert(fd);
+            return;
+        }
+        if ((packet.type == MessageType::Done || packet.type == MessageType::Ack || packet.type == MessageType::Nack) && packet.data.size() >= 4) {
+            uint32_t net_id = 0;
+            std::memcpy(&net_id, &packet.data[0], sizeof(net_id));
+            uint32_t id32 = ntohl(net_id);
+            if (packet.type == MessageType::Done && k->current_load.load() > 0) {
+                k->current_load.fetch_sub(1);
+            }
+        }
+    };
+
     if (timeoutMs <= 0) {
-        pm.pollLoop(0);
+        for (auto &kptr : _kitchenList) {
+            int fd = kptr->ipcSocket.fd();
+            plazza::Packet pkt;
+            while (kptr->recvQueue.tryPop(pkt)) {
+                handle_packet(kptr.get(), pkt, fd);
+            }
+        }
     } else {
         int elapsed = 0;
         while (elapsed < timeoutMs) {
-            int step = std::min(sliceMs, timeoutMs - elapsed);
-            pm.pollLoop(step);
-            elapsed += step;
+            bool any = false;
+            for (auto &kptr : _kitchenList) {
+                int fd = kptr->ipcSocket.fd();
+                plazza::Packet pkt;
+                while (kptr->recvQueue.tryPop(pkt)) {
+                    handle_packet(kptr.get(), pkt, fd);
+                    any = true;
+                }
+            }
+            if (!any) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(std::min(sliceMs, timeoutMs - elapsed)));
+            }
+            elapsed = static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - start).count());
         }
     }
 
     if (!disconnectedFds.empty()) {
+        // stop writer/reader threads for disconnected kitchens and join them
+        for (auto &up : _kitchenList) {
+            if (disconnectedFds.find(up->ipcSocket.fd()) != disconnectedFds.end()) {
+                up->writerRunning.store(false);
+                up->readerRunning.store(false);
+                try {
+                    up->sendQueue.push(makeTextPacket(MessageType::Exit, ""));
+                } catch (...) {}
+                try {
+                    up->recvQueue.push(makeTextPacket(MessageType::Exit, ""));
+                } catch (...) {}
+                if (up->writerThread.getStatus() == Status::Running) {
+                    up->writerThread.wait();
+                }
+                if (up->readerThread.getStatus() == Status::Running) {
+                    up->readerThread.wait();
+                }
+            }
+        }
+
         _kitchenList.erase(std::remove_if(_kitchenList.begin(), _kitchenList.end(),
-            [&](const KitchensProc &k) {
-                return disconnectedFds.find(k.ipcSocket.fd()) != disconnectedFds.end();
+            [&](const std::unique_ptr<KitchensProc> &up) {
+                return disconnectedFds.find(up->ipcSocket.fd()) != disconnectedFds.end();
             }), _kitchenList.end());
         _kitchenProcTracker = _kitchenList.size();
     }

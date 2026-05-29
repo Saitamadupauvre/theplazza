@@ -7,8 +7,14 @@
 #include "ipc/socket/Socket.hpp"
 #include "cli/ReceptionCLI.hpp"
 
+#include "encapsulation/safe_queue/SafeQueue.hpp"
+#include "encapsulation/thread/Thread.hpp"
+#include "serialization/Packet.hpp"
+
 #include <sys/types.h>
 #include <vector>
+#include <memory>
+#include <atomic>
 
 
 namespace plazza {
@@ -38,18 +44,26 @@ class Reception
 
         struct KitchensProc {
             pid_t kitchen_id;
-            ssize_t current_load = 0;
+            std::atomic<ssize_t> current_load{0};
             ssize_t max_capacity = 0;
             Socket ipcSocket;
 
+            SafeQueue<plazza::Packet> sendQueue;
+            Thread writerThread;
+            std::atomic<bool> writerRunning{false};
+
+            SafeQueue<plazza::Packet> recvQueue;
+            Thread readerThread;
+            std::atomic<bool> readerRunning{false};
+
             // std::unique_ptr<IPCCommunication> IPCChannel;
             [[nodiscard]]bool isOverWorked(void) const {
-                if (current_load >= max_capacity) { return true; }
+                if (current_load.load() >= max_capacity) { return true; }
                 return false;
             }
         };
 
-        std::vector<Reception::KitchensProc> _kitchenList;
+        std::vector<std::unique_ptr<Reception::KitchensProc>> _kitchenList;
 };
 
 }
