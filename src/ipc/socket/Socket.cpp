@@ -183,6 +183,15 @@ void Socket::writeAll(std::string_view data)
     writeAll(data.data(), data.size());
 }
 
+void Socket::shutdown(int how)
+{
+    if (_fd == SOCKET_FAILED)
+        return;
+
+    if (::shutdown(_fd, how) < 0)
+        throw SocketException("Shutdown failed");
+}
+
 sockaddr_in Socket::peerAddress() const
 {
     if (_fd == SOCKET_FAILED)

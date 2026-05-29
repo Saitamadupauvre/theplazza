@@ -1,4 +1,3 @@
-
 #include "Reception.hpp"
 #include "config/ProgramConfig.hpp"
 #include "kitchen/Kitchen.hpp"
@@ -122,6 +121,29 @@ void plazza::Reception::StopKitchenProcess(Reception::KitchenProcess &kitchenPro
     }
 }
 
+void plazza::Reception::ForceStopKitchenProcess(Reception::KitchenProcess &kitchenProc)
+{
+    kitchenProc.writerRunning.store(false);
+    kitchenProc.readerRunning.store(false);
+
+    try {
+        kitchenProc.ipcSocket.shutdown();
+    } catch (const Socket::SocketException &) {
+    }
+
+    if (kitchenProc.sendQueue.empty()) {
+        kitchenProc.sendQueue.push(makeTextPacket(MessageType::Exit, ""));
+    }
+    kitchenProc.recvQueue.push(makeTextPacket(MessageType::Exit, ""));
+
+    if (kitchenProc.writerThread.getStatus() == Status::Running) {
+        kitchenProc.writerThread.wait();
+    }
+    if (kitchenProc.readerThread.getStatus() == Status::Running) {
+        kitchenProc.readerThread.wait();
+    }
+}
+
 void plazza::Reception::RemoveDisconnectedKitchenProcesses(const std::unordered_set<int> &disconnectedFds)
 {
     if (disconnectedFds.empty()) {
@@ -225,6 +247,18 @@ void plazza::Reception::KillKitchenProc(void)
 {
     TryCollectKitchenReplies(0);
     _processManager.cleanChildren();
+}
+
+void plazza::Reception::ForceShutdownKitchenProc(void)
+{
+    _processManager.killChildren();
+
+    for (auto &kitchenPtr : _kitchenList) {
+        ForceStopKitchenProcess(*kitchenPtr);
+    }
+
+    _kitchenList.clear();
+    _kitchenProcTracker = 0;
 }
 
 void plazza::Reception::AllocateNewOrder(const plazza::Pizza &pizza)

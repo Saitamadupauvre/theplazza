@@ -3,6 +3,7 @@
 #include <iostream>
 #include <thread>
 #include <chrono>
+#include <unistd.h>
 
 namespace plazza
 {
@@ -30,6 +31,8 @@ void ReceptionCLI::stop()
 {
     if (!_isRunning) return;
     _isRunning = false;
+
+    ::close(STDIN_FILENO);
 
     if (_inputThread.getStatus() == Status::Running) {
         _inputThread.wait();

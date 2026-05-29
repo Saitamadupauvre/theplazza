@@ -51,6 +51,7 @@ public:
     ssize_t writeSome(const void* data, size_t size);
     void writeAll(const void* data, size_t size);
     void writeAll(std::string_view data);
+    void shutdown(int how = SHUT_RDWR);
 
     template<typename... T>
     void writeMulti(const T&... parts)
