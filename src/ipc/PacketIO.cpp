@@ -37,4 +37,16 @@ Packet readPacket(Socket& socket)
     return packet;
 }
 
+Socket& operator<<(Socket& socket, const plazza::Packet& packet)
+{
+    plazza::writePacket(socket, packet);
+    return socket;
+}
+
+Socket& operator>>(Socket& socket, plazza::Packet& packet)
+{
+    packet = plazza::readPacket(socket);
+    return socket;
+}
+
 } // namespace plazza

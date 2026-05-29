@@ -1,6 +1,8 @@
 #include "ReceptionCLI.hpp"
 
 #include <iostream>
+#include <thread>
+#include <chrono>
 
 namespace plazza
 {
@@ -40,6 +42,7 @@ void ReceptionCLI::runInputListener()
     
     while (_isRunning) {
         if (!_canDisplayPrompt) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
             continue;
         }
         printPrompt();
