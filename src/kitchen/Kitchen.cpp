@@ -96,7 +96,7 @@ void Kitchen::shutdown()
 void Kitchen::runKitchen(Socket &socket) {
     PollManager pm;
 
-    pm.addSocket(socket.fd(), POLLIN, [&socket, this](int fd) {
+    pm.addSocket(socket.fd(), POLLIN, [&socket, this](int) {
         plazza::Packet packet;
         socket >> packet;
         if (packet.type == MessageType::Order) {

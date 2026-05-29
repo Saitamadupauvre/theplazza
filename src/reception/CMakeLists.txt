@@ -10,3 +10,9 @@ target_include_directories(reception_lib PUBLIC
 )
 
 target_link_libraries(reception_lib PUBLIC ipc_lib)
+
+target_compile_options(reception_lib PRIVATE
+    -W
+    -Wall
+    -Wextra
+)

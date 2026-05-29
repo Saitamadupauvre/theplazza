@@ -19,3 +19,9 @@ target_link_libraries(${BINARY_NAME} PRIVATE
     reception_lib
     kitchen_lib
 )
+
+target_compile_options(${BINARY_NAME} PRIVATE
+    -W
+    -Wall
+    -Wextra
+)
