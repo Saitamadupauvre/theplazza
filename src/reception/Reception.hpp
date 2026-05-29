@@ -12,9 +12,11 @@
 #include "serialization/Packet.hpp"
 
 #include <sys/types.h>
+#include <chrono>
 #include <vector>
 #include <memory>
 #include <atomic>
+#include <unordered_set>
 
 
 namespace plazza {
@@ -33,16 +35,29 @@ class Reception
         void KillKitchenProc(void);
 
     private:
+        struct KitchenProcess;
+
+        enum class OrderReply {
+            None,
+            Ack,
+            Nack,
+        };
+
         void TryCollectKitchenReplies(int timeoutMs = 0);
+        void StopKitchenProcess(KitchenProcess &kitchenProc);
+        void StartKitchenThreads(KitchenProcess &kitchenProc);
+        KitchenProcess *SelectKitchenForOrder();
+        OrderReply WaitForOrderReply(KitchenProcess &kitchenProc, std::chrono::milliseconds timeout);
+        void HandleCollectedPacket(KitchenProcess &kitchenProc, const Packet &packet, int fd, std::unordered_set<int> &disconnectedFds);
+        void RemoveDisconnectedKitchenProcesses(const std::unordered_set<int> &disconnectedFds);
 
         ReceptionCLI &_cli;
 
         ProcessManager _processManager;
         std::size_t _kitchenProcTracker = 0;
         plazza::ProgramConfig _progCfg;
-        bool _receivedNewOder = false;
 
-        struct KitchensProc {
+        struct KitchenProcess {
             pid_t kitchen_id;
             std::atomic<ssize_t> current_load{0};
             ssize_t max_capacity = 0;
@@ -57,13 +72,12 @@ class Reception
             std::atomic<bool> readerRunning{false};
 
             // std::unique_ptr<IPCCommunication> IPCChannel;
-            [[nodiscard]]bool isOverWorked(void) const {
-                if (current_load.load() >= max_capacity) { return true; }
-                return false;
+            [[nodiscard]] bool isOverWorked(void) const {
+                return current_load.load() >= max_capacity;
             }
         };
 
-        std::vector<std::unique_ptr<Reception::KitchensProc>> _kitchenList;
+        std::vector<std::unique_ptr<Reception::KitchenProcess>> _kitchenList;
 };
 
 }

@@ -97,24 +97,21 @@ void Kitchen::runKitchen(Socket &socket) {
     PollManager pm;
 
     pm.addSocket(socket.fd(), POLLIN, [&socket, this](int fd) {
-        try {
-            plazza::Packet packet;
-            socket >> packet;
-            if (packet.type == MessageType::Order) {
-                auto pizza = parsePizzaPacket(packet);
-                size_t capacity = 2 * _nb_cooks;
-                if (_commands.size() >= capacity) {
-                    sendIdPacket(socket, MessageType::Nack, pizza.id);
-                } else {
-                    receivePizza(pizza);
-                    sendIdPacket(socket, MessageType::Ack, pizza.id);
-                }
-            } else if (packet.type == MessageType::StatusRequest) {
-                std::ostringstream oss;
-                oss << _commands.size() << ' ' << (2 * _nb_cooks);
-                socket << plazza::makeTextPacket(MessageType::StatusReply, oss.str());
+        plazza::Packet packet;
+        socket >> packet;
+        if (packet.type == MessageType::Order) {
+            auto pizza = parsePizzaPacket(packet);
+            size_t capacity = 2 * _nb_cooks;
+            if (_commands.size() >= capacity) {
+                sendIdPacket(socket, MessageType::Nack, pizza.id);
+            } else {
+                receivePizza(pizza);
+                sendIdPacket(socket, MessageType::Ack, pizza.id);
             }
-        } catch (const std::exception &e) {
+        } else if (packet.type == MessageType::StatusRequest) {
+            std::ostringstream oss;
+            oss << _commands.size() << ' ' << (2 * _nb_cooks);
+            socket << plazza::makeTextPacket(MessageType::StatusReply, oss.str());
         }
     });
 
