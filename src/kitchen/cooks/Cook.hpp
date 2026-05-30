@@ -84,10 +84,9 @@ class Cook : public Thread
 
     private:
         size_t _id;
-        double _timeMultiplier;
-
         SafeQueue<Pizza> &_commands;
         SafeQueue<Pizza> &_completed;
+        double _timeMultiplier;
 };
 
 };

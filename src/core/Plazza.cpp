@@ -59,7 +59,11 @@ void Plazza::processUserCommande(const ParsedCommand &cmd)
 {
     using Handler = std::function<void(const ParsedCommand&)>;
     const std::unordered_map<CommandType, Handler> handlers{
-        { CommandType::Exit, [this](const ParsedCommand &) { _isRunning = false; } },
+        { CommandType::Exit, [this](const ParsedCommand &) {
+                _reception.ForceShutdownKitchenProc();
+                _isRunning = false;
+            }
+        },
         { CommandType::Empty, []([[maybe_unused]] const ParsedCommand &) {} },
         { CommandType::StatusRequest, [this](const ParsedCommand &) {
                 _reception.ReceptionStatusCheck();

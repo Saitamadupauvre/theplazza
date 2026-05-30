@@ -33,6 +33,7 @@ class Reception
 
         void SpawnKitchenProc(const plazza::ProgramConfig &progCfg);
         void KillKitchenProc(void);
+        void ForceShutdownKitchenProc(void);
 
     private:
         struct KitchenProcess;
@@ -45,6 +46,7 @@ class Reception
 
         void TryCollectKitchenReplies(int timeoutMs = 0);
         void StopKitchenProcess(KitchenProcess &kitchenProc);
+        void ForceStopKitchenProcess(KitchenProcess &kitchenProc);
         void StartKitchenThreads(KitchenProcess &kitchenProc);
         KitchenProcess *SelectKitchenForOrder();
         OrderReply WaitForOrderReply(KitchenProcess &kitchenProc, std::chrono::milliseconds timeout);

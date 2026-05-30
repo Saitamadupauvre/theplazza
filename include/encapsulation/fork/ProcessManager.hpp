@@ -3,6 +3,7 @@
 #include <vector>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <signal.h>
 #include <exception>
 #include <string>
 
@@ -48,6 +49,28 @@ public:
         }
     }
     };
+
+    void killChildren(int sig = SIGKILL) {
+        for (const auto &child : _children) {
+            if (child.pid > 0) {
+                ::kill(child.pid, sig);
+            }
+        }
+
+        for (auto it = _children.begin(); it != _children.end();) {
+            int status;
+            pid_t ret = waitpid(it->pid, &status, 0);
+
+            if (ret > 0 || ret == -1) {
+                if (ret > 0 && it->onExit) {
+                    it->onExit(status);
+                }
+                it = _children.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
 
     class ProcessManagerException : public std::exception
     {
