@@ -42,13 +42,14 @@ static void sendIdPacket(Socket &socket, MessageType type, std::size_t id)
 } // namespace
 
 Kitchen::Kitchen(unsigned int nb_cooks, unsigned int refill_time_ms, double time_multiplier) : _isOpen(true),
-    _nb_cooks(nb_cooks), _refill_time_ms(refill_time_ms), _time_multiplier(time_multiplier), _last_activity(Clock::now()) {
+    _thread_pool(std::make_unique<ThreadPool>(nb_cooks)), _nb_cooks(nb_cooks),
+    _refill_time_ms(refill_time_ms), _time_multiplier(time_multiplier), _last_activity(Clock::now()) {
 
     for (unsigned int i = 0; i < nb_cooks; i++) {
         _cooks.push_back(std::make_unique<Cook>(i, _commands, _completed, _time_multiplier));
     }
     for (unsigned int i = 0; i < nb_cooks; i++) {
-        _cooks.at(i)->start([this, i]() {
+        _thread_pool->push_task([this, i]() {
             _cooks.at(i)->run(_isOpen, _stock, _mutex_stock, _ingredients); 
         });
     }
@@ -89,8 +90,8 @@ void Kitchen::shutdown()
     _isOpen = false;
     for (unsigned int i = 0; i < _nb_cooks; ++i)
         _commands.push(Pizza{0, PizzaType::Margarita, PizzaSize::S});
-    for (auto &cook : _cooks)
-        cook->wait();
+    if (_thread_pool)
+        _thread_pool->shutdown();
 }
 
 void Kitchen::runKitchen(Socket &socket) {
