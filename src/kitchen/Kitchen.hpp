@@ -1,6 +1,7 @@
 #pragma once
 
 #include "encapsulation/thread/Thread.hpp"
+#include "encapsulation/thread/pool/ThreadPool.hpp"
 
 #include "encapsulation/mutex/Mutex.hpp"
 #include "encapsulation/condition_variable/ConditionVariable.hpp"
@@ -59,6 +60,7 @@ class Kitchen
         /**
          * @brief Thread pool of cooks
          */
+        std::unique_ptr<ThreadPool> _thread_pool;
         std::vector<std::unique_ptr<Cook>> _cooks;
         unsigned int _nb_cooks;
 
