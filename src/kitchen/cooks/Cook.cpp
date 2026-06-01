@@ -15,17 +15,25 @@ bool Cook::consumeIngredients(const PizzaRecipe &recipe, PizzaIngredients &kitch
     return true;
 }
 
-bool Cook::cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock, Mutex &stock_mutex) {
-    auto pizza_type = Pizzas.find(pizza_name);
+bool Cook::cookPizza(Pizza &pizza_to_cook, PizzaIngredients &kitchen_stock, Mutex &stock_mutex) {
+    auto pizza_type = Pizzas.find(pizza_to_cook.type);
 
     if (pizza_type == Pizzas.end())
         throw KitchenException("Pizza type not found in recipe book");
-    
+
     auto &recipe = pizza_type->second;
     if (!consumeIngredients(recipe, kitchen_stock, stock_mutex))
         return false;
-
-    Clock::sleep_for(Duration::fromSecondsWithMultiplier(static_cast<double>(recipe.cooking_time), _timeMultiplier));
+    {
+        ScopedLock scoped_lock(_cook_mutex);
+        _status = CookStatus::COOKING;
+        _current_pizza = pizza_to_cook;
+    }
+    Clock::sleep_for(Duration::fromSecondsWithMultiplier(static_cast<double>(recipe.cooking_time), _time_multiplier));
+    {
+        ScopedLock scoped_lock(_cook_mutex);
+        _status = CookStatus::IDLE;
+    }
     return true;
 }
 
@@ -38,7 +46,7 @@ void Cook::run(bool &is_running, ConditionVariable &stock, Mutex &mutex_stock,
         }
 
         try {
-            if (!cookPizza(pizza.type, kitchen_stock, mutex_stock)) {
+            if (!cookPizza(pizza, kitchen_stock, mutex_stock)) {
                 std::unique_lock<std::mutex> stock_lock(mutex_stock.getOriginMutex());
                 stock.wait(stock_lock);
                 _commands.push(pizza);
