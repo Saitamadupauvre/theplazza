@@ -37,6 +37,11 @@ const inline std::unordered_map<PizzaType, PizzaRecipe> Pizzas {
     { PizzaType::Fantasia,  { {Ingredient::Dough, Ingredient::Tomato, Ingredient::Eggplant, Ingredient::GoatCheese, Ingredient::ChiefLove}, 4 } },
 };
 
+enum class CookStatus {
+    IDLE,
+    COOKING
+};
+
 class Cook : public Thread
 {
     public:
@@ -46,7 +51,7 @@ class Cook : public Thread
          * @param commands 
          */
         explicit Cook(size_t id, SafeQueue<Pizza> &commands, SafeQueue<Pizza> &completed, double time_multiplier)
-            : _id(id), _commands(commands), _completed(completed), _timeMultiplier(time_multiplier) {}
+            : _id(id), _commands(commands), _completed(completed), _time_multiplier(time_multiplier), _status(CookStatus::IDLE) {}
         ~Cook() = default;
 
         /**
@@ -58,7 +63,7 @@ class Cook : public Thread
          * @return true 
          * @return false 
          */
-        bool cookPizza(PizzaType pizza_name, PizzaIngredients &kitchen_stock, Mutex &stock_mutex);
+        bool cookPizza(Pizza &pizza_to_cook, PizzaIngredients &kitchen_stock, Mutex &stock_mutex);
 
         /**
          * @brief Consume ingredient from the kitchen stock method
@@ -82,11 +87,32 @@ class Cook : public Thread
          */
         void run(bool &is_running, ConditionVariable &stock, Mutex &mutex_stock, PizzaIngredients &kitchen_stock);
 
+        /**
+         * @brief Get the Cook status
+         * 
+         * @return const std::string 
+         */
+        const std::string getStatusString();
+
+        /**
+         * @brief Convert type and size of pizza to string
+         * 
+         * @param type 
+         * @return const std::string 
+         */
+        const std::string pizzaTypeToString(PizzaType &type);
+
+        const std::string pizzaSizeToString(PizzaSize &size);
+
     private:
         size_t _id;
         SafeQueue<Pizza> &_commands;
         SafeQueue<Pizza> &_completed;
-        double _timeMultiplier;
+        double _time_multiplier;
+        CookStatus _status;
+
+        Pizza _current_pizza{};
+        Mutex _cook_mutex;
 };
 
 };
