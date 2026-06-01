@@ -87,6 +87,23 @@ class Cook : public Thread
          */
         void run(bool &is_running, ConditionVariable &stock, Mutex &mutex_stock, PizzaIngredients &kitchen_stock);
 
+        /**
+         * @brief Get the Cook status
+         * 
+         * @return const std::string 
+         */
+        const std::string getStatusString();
+
+        /**
+         * @brief Convert type and size of pizza to string
+         * 
+         * @param type 
+         * @return const std::string 
+         */
+        const std::string pizzaTypeToString(PizzaType &type);
+
+        const std::string pizzaSizeToString(PizzaSize &size);
+
     private:
         size_t _id;
         SafeQueue<Pizza> &_commands;
