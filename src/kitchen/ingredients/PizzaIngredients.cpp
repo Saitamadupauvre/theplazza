@@ -23,8 +23,8 @@ PizzaIngredients::PizzaIngredients() {
 }
 
 void PizzaIngredients::refillStocks(ConditionVariable &stock) {
-    stock.notifyAll();
     _ingredients = fillStock(); 
+    stock.notifyAll();
 }
 
 bool PizzaIngredients::haveIngredient(const Ingredient &ingredient_name) {
