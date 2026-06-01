@@ -14,13 +14,6 @@ namespace plazza
 
 namespace {
 
-volatile std::sig_atomic_t g_status_request = 0;
-
-void onStatusRequest([[maybe_unused]] int)
-{
-    g_status_request = 1;
-}
-
 Pizza parsePizzaPacket(const Packet &packet)
 {
     if (packet.type != MessageType::Order)
@@ -48,28 +41,27 @@ static void sendIdPacket(Socket &socket, MessageType type, std::size_t id)
 }
 
 static std::string buildKitchenStatus(unsigned int nb_cooks, std::size_t pending_commands,
-    const std::string &ingredients)
+    const std::string &ingredients, const std::string &cooks_status)
 {
     std::ostringstream oss;
-    oss << "Kitchen PID: " << ::getpid()
-        << ", Current Load: " << pending_commands
-        << "/" << (2 * nb_cooks)
-        << ", Ingredients: [" << ingredients << "]";
+    oss << "PID:" << ::getpid()
+        << ";Load:" << pending_commands << "/" << (2 * nb_cooks)
+        << ";Cooks:[" << cooks_status << "]"
+        << ";Ingredients:[" << ingredients << "]";
     return oss.str();
 }
 
 } // namespace
 
-Kitchen::Kitchen(unsigned int nb_cooks, unsigned int refill_time_ms, double time_multiplier) : _isOpen(true),
-    _thread_pool(std::make_unique<ThreadPool>(nb_cooks)), _nb_cooks(nb_cooks),
-    _refill_time_ms(refill_time_ms), _time_multiplier(time_multiplier), _last_activity(Clock::now()) {
-
+Kitchen::Kitchen(unsigned int nb_cooks, unsigned int refill_time_ms, double time_multiplier) : 
+    _isOpen(true), _nb_cooks(nb_cooks), _refill_time_ms(refill_time_ms), _time_multiplier(time_multiplier), _last_activity(Clock::now()) 
+{
     for (unsigned int i = 0; i < nb_cooks; i++) {
         _cooks.push_back(std::make_unique<Cook>(i, _commands, _completed, _time_multiplier));
     }
     for (unsigned int i = 0; i < nb_cooks; i++) {
-        _thread_pool->push_task([this, i]() {
-            _cooks.at(i)->run(_isOpen, _stock, _mutex_stock, _ingredients); 
+        _cooks.at(i)->start([this, i]() {
+            _cooks.at(i)->run(_isOpen, _stock, _mutex_stock, _ingredients);
         });
     }
 }
@@ -86,18 +78,32 @@ void Kitchen::receivePizza(const Pizza &new_pizza) {
 
 bool Kitchen::tick()
 {
-    std::unique_lock<std::mutex> lock_stock(_mutex_stock.getOriginMutex());
-    bool timeout_refill = _stock.isTimeElapsed(lock_stock, std::chrono::milliseconds(_refill_time_ms));
-    if (timeout_refill) {
+    static auto last_refill = Clock::now();
+    auto now = Clock::now();
+    auto elapsed_refill = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_refill);
+
+    if (elapsed_refill.count() >= _refill_time_ms) {
+        std::unique_lock<std::mutex> lock_stock(_mutex_stock.getOriginMutex());
         _ingredients.refillStocks(_stock);
-    }
-    if (_commands.empty()) {
-        auto now = Clock::now();
-        auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - _last_activity);
-        if (elapsed.count() >= _inactivity_delay)
-            _isOpen = false;
+        _stock.notifyAll();
+        last_refill = Clock::now();
     }
 
+    bool cooks_are_busy = false;
+    for (const auto &cook : _cooks) {
+        if (cook->getStatusString() != "IDLE") {
+            cooks_are_busy = true;
+            break;
+        }
+    }
+
+    if (_commands.empty() && !cooks_are_busy) {
+        auto elapsed_inactivity = std::chrono::duration_cast<std::chrono::seconds>(now - _last_activity);
+        if (elapsed_inactivity.count() >= _inactivity_delay)
+            _isOpen = false;
+    } else {
+        _last_activity = Clock::now();
+    }
     return _isOpen;
 }
 
@@ -107,20 +113,29 @@ void Kitchen::shutdown()
         return;
     _stopped = true;
     _isOpen = false;
-    for (unsigned int i = 0; i < _nb_cooks; ++i)
+    for (unsigned int i = 0; i < _nb_cooks; ++i) {
         _commands.push(Pizza{0, PizzaType::Margarita, PizzaSize::S});
-    if (_thread_pool)
-        _thread_pool->shutdown();
+    }
+    for (auto &cook : _cooks) {
+        if (cook->getStatus() == Status::Running) {
+            cook->wait(); 
+        }
+    }
+    _cooks.clear();
 }
 
 void Kitchen::runKitchen(Socket &socket) {
-    std::signal(SIGUSR1, onStatusRequest);
-
     PollManager pm;
 
     pm.addSocket(socket.fd(), POLLIN, [&socket, this](int) {
         plazza::Packet packet;
-        socket >> packet;
+        try {
+            socket >> packet;
+        } catch (const std::exception &) {
+            _isOpen = false; 
+            return;
+        }
+
         if (packet.type == MessageType::Order) {
             auto pizza = parsePizzaPacket(packet);
             size_t capacity = 2 * _nb_cooks;
@@ -130,34 +145,36 @@ void Kitchen::runKitchen(Socket &socket) {
                 receivePizza(pizza);
                 sendIdPacket(socket, MessageType::Ack, pizza.id);
             }
-        } else if (packet.type == MessageType::StatusRequest) {
+        } 
+        else if (packet.type == MessageType::StatusRequest) {
+            std::string cooks_combined;
+            for (size_t i = 0; i < _cooks.size(); ++i) {
+                cooks_combined += _cooks[i]->getStatusString();
+                if (i < _cooks.size() - 1) cooks_combined += ",";
+            }
+
             std::unique_lock<std::mutex> lock_stock(_mutex_stock.getOriginMutex());
+            std::string ingredients_str = _ingredients.toString();
+            lock_stock.unlock();
+
             socket << plazza::makeTextPacket(
                 MessageType::StatusReply,
-                buildKitchenStatus(_nb_cooks, _commands.size(), _ingredients.toString())
+                buildKitchenStatus(_nb_cooks, _commands.size(), ingredients_str, cooks_combined)
             );
         }
     });
 
     while (_isOpen) {
-        if (g_status_request) {
-            g_status_request = 0;
-            std::unique_lock<std::mutex> lock_stock(_mutex_stock.getOriginMutex());
-            socket << plazza::makeTextPacket(
-                MessageType::StatusReply,
-                buildKitchenStatus(_nb_cooks, _commands.size(), _ingredients.toString())
-            );
+        try {
+            pm.pollLoop(20); 
+        } catch (const std::exception &) {
         }
-
-        pm.pollLoop(100);
-
         while (true) {
             Pizza done;
             if (!_completed.tryPop(done))
                 break;
             sendIdPacket(socket, MessageType::Done, done.id);
         }
-
         tick();
     }
 
@@ -172,4 +189,4 @@ void Kitchen::runKitchen(Socket &socket) {
     shutdown();
 }
 
-};
+}
