@@ -4,17 +4,19 @@
 
 namespace plazza {
 
+constexpr size_t STOCK_MAX = 5;
+
 static std::unordered_map<Ingredient, size_t> fillStock() {
     return {
-        {Ingredient::Dough, 5},
-        {Ingredient::Tomato, 5},
-        {Ingredient::Gruyere, 5},
-        {Ingredient::Ham, 5},
-        {Ingredient::Mushrooms, 5},
-        {Ingredient::Steak, 5},
-        {Ingredient::Eggplant, 5},
-        {Ingredient::GoatCheese, 5},
-        {Ingredient::ChiefLove, 5}
+        {Ingredient::Dough, STOCK_MAX},
+        {Ingredient::Tomato, STOCK_MAX},
+        {Ingredient::Gruyere, STOCK_MAX},
+        {Ingredient::Ham, STOCK_MAX},
+        {Ingredient::Mushrooms, STOCK_MAX},
+        {Ingredient::Steak, STOCK_MAX},
+        {Ingredient::Eggplant, STOCK_MAX},
+        {Ingredient::GoatCheese, STOCK_MAX},
+        {Ingredient::ChiefLove, STOCK_MAX}
     };
 }
 
@@ -23,7 +25,10 @@ PizzaIngredients::PizzaIngredients() {
 }
 
 void PizzaIngredients::refillStocks(ConditionVariable &stock) {
-    _ingredients = fillStock(); 
+    for (auto &i : _ingredients) {
+        if (i.second < STOCK_MAX)
+            i.second++;
+    }
     stock.notifyAll();
 }
 
