@@ -7,11 +7,19 @@
 #include <sstream>
 #include <iostream>
 #include <arpa/inet.h>
+#include <csignal>
 
 namespace plazza
 {
 
 namespace {
+
+volatile std::sig_atomic_t g_status_request = 0;
+
+void onStatusRequest([[maybe_unused]] int)
+{
+    g_status_request = 1;
+}
 
 Pizza parsePizzaPacket(const Packet &packet)
 {
@@ -37,6 +45,17 @@ static void sendIdPacket(Socket &socket, MessageType type, std::size_t id)
     std::vector<std::uint8_t> data(4);
     std::memcpy(&data[0], &net_id, sizeof(net_id));
     socket << Packet(type, std::move(data));
+}
+
+static std::string buildKitchenStatus(unsigned int nb_cooks, std::size_t pending_commands,
+    const std::string &ingredients)
+{
+    std::ostringstream oss;
+    oss << "Kitchen PID: " << ::getpid()
+        << ", Current Load: " << pending_commands
+        << "/" << (2 * nb_cooks)
+        << ", Ingredients: [" << ingredients << "]";
+    return oss.str();
 }
 
 } // namespace
@@ -95,6 +114,8 @@ void Kitchen::shutdown()
 }
 
 void Kitchen::runKitchen(Socket &socket) {
+    std::signal(SIGUSR1, onStatusRequest);
+
     PollManager pm;
 
     pm.addSocket(socket.fd(), POLLIN, [&socket, this](int) {
@@ -110,13 +131,24 @@ void Kitchen::runKitchen(Socket &socket) {
                 sendIdPacket(socket, MessageType::Ack, pizza.id);
             }
         } else if (packet.type == MessageType::StatusRequest) {
-            std::ostringstream oss;
-            oss << _commands.size() << ' ' << (2 * _nb_cooks);
-            socket << plazza::makeTextPacket(MessageType::StatusReply, oss.str());
+            std::unique_lock<std::mutex> lock_stock(_mutex_stock.getOriginMutex());
+            socket << plazza::makeTextPacket(
+                MessageType::StatusReply,
+                buildKitchenStatus(_nb_cooks, _commands.size(), _ingredients.toString())
+            );
         }
     });
 
     while (_isOpen) {
+        if (g_status_request) {
+            g_status_request = 0;
+            std::unique_lock<std::mutex> lock_stock(_mutex_stock.getOriginMutex());
+            socket << plazza::makeTextPacket(
+                MessageType::StatusReply,
+                buildKitchenStatus(_nb_cooks, _commands.size(), _ingredients.toString())
+            );
+        }
+
         pm.pollLoop(100);
 
         while (true) {

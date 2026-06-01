@@ -1,6 +1,6 @@
 #pragma once
 
-#include <queue>
+#include <deque>
 #include <condition_variable>
 #include <iostream>
 #include <thread>
@@ -20,7 +20,13 @@ class SafeQueue : public virtual ISafeQueue<T>
 
         void push(const T &value) override {
             ScopedLock scoped_lock(_mutex);
-            _queue.push(value);
+            _queue.push_back(value);
+            _condition_variable.notifyOne();
+        }
+
+        void pushFront(const T &value) {
+            ScopedLock scoped_lock(_mutex);
+            _queue.push_front(value);
             _condition_variable.notifyOne();
         }
 
@@ -30,7 +36,7 @@ class SafeQueue : public virtual ISafeQueue<T>
                 _condition_variable.wait(lock);
             }
             T value = _queue.front();
-            _queue.pop();
+            _queue.pop_front();
             return value;
         }
 
@@ -40,7 +46,7 @@ class SafeQueue : public virtual ISafeQueue<T>
                 return false;
             }
             value = _queue.front();
-            _queue.pop();
+            _queue.pop_front();
             return true;
         }
 
@@ -60,7 +66,7 @@ class SafeQueue : public virtual ISafeQueue<T>
         }
 
     private:
-        std::queue<T> _queue;
+        std::deque<T> _queue;
         Mutex _mutex;
         ConditionVariable _condition_variable;
 };

@@ -17,6 +17,7 @@
 #include <memory>
 #include <atomic>
 #include <unordered_set>
+#include <string>
 
 
 namespace plazza {
@@ -44,13 +45,13 @@ class Reception
             Nack,
         };
 
-        void TryCollectKitchenReplies(int timeoutMs = 0);
+        void TryCollectKitchenReplies(int timeoutMs = 0, std::size_t expectedStatusReplies = 0);
         void StopKitchenProcess(KitchenProcess &kitchenProc);
         void ForceStopKitchenProcess(KitchenProcess &kitchenProc);
         void StartKitchenThreads(KitchenProcess &kitchenProc);
         KitchenProcess *SelectKitchenForOrder();
         OrderReply WaitForOrderReply(KitchenProcess &kitchenProc, std::chrono::milliseconds timeout);
-        void HandleCollectedPacket(KitchenProcess &kitchenProc, const Packet &packet, int fd, std::unordered_set<int> &disconnectedFds);
+        bool HandleCollectedPacket(KitchenProcess &kitchenProc, const Packet &packet, int fd, std::unordered_set<int> &disconnectedFds);
         void RemoveDisconnectedKitchenProcesses(const std::unordered_set<int> &disconnectedFds);
 
         ReceptionCLI &_cli;
@@ -72,6 +73,7 @@ class Reception
             SafeQueue<plazza::Packet> recvQueue;
             Thread readerThread;
             std::atomic<bool> readerRunning{false};
+            std::string last_status_info;
 
             // std::unique_ptr<IPCCommunication> IPCChannel;
             [[nodiscard]] bool isOverWorked(void) const {

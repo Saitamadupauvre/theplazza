@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <unordered_map>
+#include <string>
 
 #include "exceptions/KitchenException.hpp"
 #include "encapsulation/condition_variable/ConditionVariable.hpp"
@@ -45,6 +46,7 @@ class PizzaIngredients
          * @return false 
          */
         bool haveIngredient(const Ingredient &ingredient_name);
+        std::string toString() const;
     private:
         std::unordered_map<Ingredient, size_t> _ingredients;
 };
