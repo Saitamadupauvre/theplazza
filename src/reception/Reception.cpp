@@ -80,7 +80,6 @@ void plazza::Reception::ReceptionStatusCheck(void)
         }
 
         _cli.printMessage("[Kitchen #" + partPID.substr(partPID.find(':') + 1) + "]");
-        _cli.printMessage("• Total capacity occupancy: " + partLoad.substr(partLoad.find(':') + 1));
         _cli.printMessage("• Cooks Status:");
         
         std::stringstream cooksSS(partCooks);
