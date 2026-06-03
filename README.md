@@ -2,7 +2,6 @@
 
 Multi-threading written in C++.
 
-
 ## Team Members
 
 
