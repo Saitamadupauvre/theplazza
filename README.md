@@ -18,11 +18,6 @@ Multi-threading written in C++.
 |  **Frederick Jeffcock**  |  [@FrederickJeffcock](https://github.com/Quinceyyyy)  |
 |  **Maeva Arroniz**  |  [@MaevaArroniz](https://github.com/Maeva2630)  |
 
-  
-
-<a  href="https://github.com/EpitechPGE2-2025/G-ING-401-MPL-4-1-cartridge-1/graphs/contributors">  <img  src="https://contrib.rocks/image?repo=EpitechPGE2-2025/G-ING-401-MPL-4-1-cartridge-1"  alt="Contributors Diagram"  />  </a>
-
-  
 
 ## Getting Started
 
