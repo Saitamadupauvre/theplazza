@@ -20,7 +20,7 @@ Multi-threading written in C++.
 
 |  **Frederick Jeffcock**  |  [@FrederickJeffcock](https://github.com/Quinceyyyy)  |
 
-|  **Maeva Arroniz**  |  [@MaevaArroniz](https://github.com/https://github.com/Maeva2630)  |
+|  **Maeva Arroniz**  |  [@MaevaArroniz](https://github.com/Maeva2630)  |
 
   
 
