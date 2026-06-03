@@ -25,9 +25,7 @@ cd G-CCP-400-MPL-4-1-theplazza-1
 
 ### Build
 
-
-
-To compile the source code into a linux bin, execute:
+To compile the source code into a `plazza` bin, execute:
 ```bash
 make
 ```
