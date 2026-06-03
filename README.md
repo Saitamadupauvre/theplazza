@@ -37,9 +37,10 @@ You will see a `plazza`bin at the root of your directory.
 ```bash
 ./plazza X Y Z
 ```
-X: Multiplier to the time the pizza take to "cook".
-Y: Cooks per kitchen.
-Z: amount of time in between refreshing the ingredients stock.
+args:
+    - X: Multiplier to the time the pizza take to "cook".
+    - Y: Cooks per kitchen.
+    - Z: amount of time in between refreshing the ingredients stock.
 
 #### Step 2: Order your pizzas
 
@@ -48,6 +49,8 @@ Z: amount of time in between refreshing the ingredients stock.
 
 PIZZA SIZE AMOUNT
 ```
-PIZZA: type of pizzas [ regina; margerita; fantasia; americana ].
-SIZE: size of the pizza [ S; M; L; XL; XXL ].
-AMOUNT: amount of pizzas to cook.
+
+args:
+    - PIZZA: type of pizzas [ regina; margerita; fantasia; americana ].
+    - SIZE: size of the pizza [ S; M; L; XL; XXL ].
+    - AMOUNT: amount of pizzas to cook.
