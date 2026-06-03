@@ -10,5 +10,5 @@ class IConditionVariable {
         virtual void wait(std::unique_lock<std::mutex> &lock) = 0;
 
         virtual bool isTimeElapsed(std::unique_lock<std::mutex> &lock,
-            std::chrono::seconds wait_time) = 0;
+            std::chrono::milliseconds wait_time) = 0;
 };

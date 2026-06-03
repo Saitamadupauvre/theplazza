@@ -1,7 +1,9 @@
 #pragma once
 
-#include <queue>
+#include <deque>
 #include <condition_variable>
+#include <iostream>
+#include <thread>
 
 #include "encapsulation/safe_queue/ISafeQueue.hpp"
 #include "encapsulation/condition_variable/ConditionVariable.hpp"
@@ -18,29 +20,33 @@ class SafeQueue : public virtual ISafeQueue<T>
 
         void push(const T &value) override {
             ScopedLock scoped_lock(_mutex);
-            _queue.push(value);
+            _queue.push_back(value);
+            _condition_variable.notifyOne();
+        }
+
+        void pushFront(const T &value) {
+            ScopedLock scoped_lock(_mutex);
+            _queue.push_front(value);
             _condition_variable.notifyOne();
         }
 
         T pop() override {
-            ScopedLock scoped_lock(_mutex);
-            
+            std::unique_lock<std::mutex> lock(_mutex.getOriginMutex());
             while (_queue.empty()) {
-                std::unique_lock<std::mutex> lock(_mutex.getOriginMutex());
                 _condition_variable.wait(lock);
             }
-            
             T value = _queue.front();
-            _queue.pop();
+            _queue.pop_front();
             return value;
         }
 
         bool tryPop(T &value) override {
-            if (_queue.empty())
+            ScopedLock scoped_lock(_mutex);
+            if (_queue.empty()) {
                 return false;
-
+            }
             value = _queue.front();
-            _queue.pop();
+            _queue.pop_front();
             return true;
         }
 
@@ -60,7 +66,7 @@ class SafeQueue : public virtual ISafeQueue<T>
         }
 
     private:
-        std::queue<T> _queue;
+        std::deque<T> _queue;
         Mutex _mutex;
         ConditionVariable _condition_variable;
 };

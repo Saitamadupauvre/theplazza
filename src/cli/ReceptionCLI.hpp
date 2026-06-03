@@ -6,7 +6,6 @@
 
 #include "encapsulation/safe_queue/SafeQueue.hpp"
 #include "encapsulation/thread/Thread.hpp"
-#include "WakeableCin.hpp"
 
 namespace plazza
 {
@@ -36,7 +35,6 @@ private:
     std::atomic<bool> _canDisplayPrompt;
 
     SafeQueue<std::string> _commandQueue;
-    WakeableCin _wakeableCin;
 };
 
 } // namespace plazza

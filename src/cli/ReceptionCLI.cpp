@@ -1,6 +1,9 @@
 #include "ReceptionCLI.hpp"
 
 #include <iostream>
+#include <thread>
+#include <chrono>
+#include <unistd.h>
 
 namespace plazza
 {
@@ -29,7 +32,7 @@ void ReceptionCLI::stop()
     if (!_isRunning) return;
     _isRunning = false;
 
-    _wakeableCin.wake();
+    ::close(STDIN_FILENO);
 
     if (_inputThread.getStatus() == Status::Running) {
         _inputThread.wait();
@@ -42,10 +45,11 @@ void ReceptionCLI::runInputListener()
     
     while (_isRunning) {
         if (!_canDisplayPrompt) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
             continue;
         }
         printPrompt();
-        if (!_wakeableCin.getline(line)) {
+        if (!std::getline(std::cin, line)) {
             break;
         }
         if (!line.empty()) {
