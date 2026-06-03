@@ -13,13 +13,9 @@ Multi-threading written in C++.
   
 
 | Contributor | GitHub Profile |
-
 |  :---  |  :---  |
-
 |  **Alban Lembrez**  |  [@AlbanLembrez](https://github.com/Saitamadupauvre)  |
-
 |  **Frederick Jeffcock**  |  [@FrederickJeffcock](https://github.com/Quinceyyyy)  |
-
 |  **Maeva Arroniz**  |  [@MaevaArroniz](https://github.com/Maeva2630)  |
 
   
