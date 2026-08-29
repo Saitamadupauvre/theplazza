@@ -1,11 +1,25 @@
 
 #  Plazza
 
-  
+Multi-threading pizzeria simulation written in C++.
 
-Multi-threading written in C++.
+> This is a school project completed as part of my Bachelor's coursework in Computer Science at Epitech.
 
-  
+## About
+
+Plazza simulates a pizzeria's kitchen: orders come in, are queued (`SafeQueue`), and dispatched to a pool of cook threads (`ThreadPool`) running in separate kitchen processes, synchronized with mutexes and condition variables (`Mutex`, `ConditionVariable`, `ScopedLock`) and communicating over a custom packet protocol (`Packet`, `PacketIO`).
+
+## What I did
+
+Group project (3 people). I worked on the concurrency primitives and process/thread orchestration layer alongside my teammates, who focused on the order/kitchen simulation logic and networking.
+
+## Skills
+
+- Multi-threading and inter-process communication in C++ (threads, processes, shared queues)
+- Concurrency primitives from scratch (mutex, condition variable, scoped lock wrappers)
+- Producer/consumer architecture with a thread pool
+- Custom binary protocol design and serialization
+- CI pipeline setup (GitHub Actions) and CMake builds
 
 ## Team Members
 
